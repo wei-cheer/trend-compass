@@ -26,6 +26,8 @@ export function createSweepRunner(options: {
   getMode: () => SweepMode
   memoryStore: MemorySweepStore
   fileStore: FileSweepStore
+  // 可选钩子：不传时行为完全不变（Step 10 既有测试依赖这点）
+  onSnapshot?: (snapshot: SweepSnapshot) => void
 }): SweepRunner {
   let running = false
   let lastSnapshot: SweepSnapshot | null = null
@@ -109,6 +111,14 @@ export function createSweepRunner(options: {
       if (mode === 'file' || mode === 'both') options.fileStore.append(snapshot)
 
       lastSnapshot = snapshot
+
+      // 快照写完后通知订阅方（如 SSE 急报）；吞掉异常，不影响巡检结果
+      try {
+        options.onSnapshot?.(snapshot)
+      } catch {
+        // 忽略
+      }
+
       return snapshot
     } finally {
       // 异常后必须重置，否则永远不再巡检

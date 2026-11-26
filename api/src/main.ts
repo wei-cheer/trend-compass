@@ -7,6 +7,9 @@ import { watchTermRouter } from './modules/watchterm/router.js'
 import { beaconMatchRouter } from './modules/beaconmatch/router.js'
 import { beaconAuditRouter } from './modules/beaconaudit/router.js'
 import { sweepRouter } from './modules/sweep/router.js'
+import { flareRouter } from './modules/flare/router.js'
+import { activeFlareHub, setFlareHub } from './modules/flare/store.js'
+import { createFlareHub } from './modules/flare/hub.js'
 import { createSweepRunner, resolveSweepIntervalMs, startSweepScheduler } from './modules/sweep/runner.js'
 import {
   activeFileStore,
@@ -45,9 +48,12 @@ app.use('/api/watch-terms', watchTermRouter)
 app.use('/api/beacon-match', beaconMatchRouter)
 app.use('/api/beacon-audit', beaconAuditRouter)
 app.use('/api/sweep', sweepRouter)
+app.use('/api/flare', flareRouter)
 
 // 直接运行（tsx watch 等）时才监听 + 启动巡检；被测试 import 时不占端口、不联网
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  setFlareHub(createFlareHub())
+
   const sweepRunner = createSweepRunner({
     collectBeacons,
     matchBeacons,
@@ -57,6 +63,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     getMode: getSweepMode,
     memoryStore: activeMemoryStore,
     fileStore: activeFileStore,
+    onSnapshot: (snapshot) => activeFlareHub.publish(snapshot),
   })
   setSweepRunner(sweepRunner)
 

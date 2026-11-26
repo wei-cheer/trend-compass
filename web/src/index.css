@@ -81,6 +81,81 @@ body {
   font-size: var(--fs-caption);
 }
 
+/* 烽火急报（SSE 实时） */
+.flare-alert {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--ink-surface);
+  border: 1px solid var(--cinnabar);
+  border-left: 4px solid var(--cinnabar);
+  border-radius: var(--radius-md);
+}
+
+.flare-alert__title {
+  margin: 0 0 var(--space-2);
+  color: var(--cinnabar);
+  font-family: var(--font-serif);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.12em;
+}
+
+.flare-alert__latest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.flare-alert__link {
+  color: var(--paper);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+}
+
+.flare-alert__link:hover {
+  color: var(--gold);
+  text-decoration: underline;
+}
+
+.flare-alert__terms,
+.flare-alert__verdict,
+.flare-alert__empty,
+.flare-alert__item-terms {
+  color: var(--paper-dim);
+  font-size: var(--fs-caption);
+}
+
+.flare-alert__verdict--warn {
+  color: var(--cinnabar);
+}
+
+.flare-alert__list {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flare-alert__item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--ink-line);
+}
+
+.flare-alert__item a {
+  color: var(--paper);
+  font-size: var(--fs-caption);
+  text-decoration: none;
+}
+
+.flare-alert__time {
+  color: var(--gold);
+  font-size: var(--fs-caption);
+  white-space: nowrap;
+}
+
 /* 探针状态卡 */
 .probe-card {
   display: flex;
