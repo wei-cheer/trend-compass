@@ -8,7 +8,7 @@
 
 ## 当前进度
 
-Step 0（仓库初始化）与 Step 1（后端骨架，可在 3001 启动）已完成；Step 2 探针接口、Step 3 前端骨架、Step 4 联调尚未开始。各 Step 的详细状态、验收与偏差以方案文档第 4 节「分步计划」和第 9 节「执行记录」为准，本文件不再重复。
+Step 0~12 已按方案文档落地：后端骨架与探针、前端骨架与水墨皮肤、关键词管理、热点抓取与匹配、AI 审核、定时巡检（memory/file/both 热切换）、SSE 站内急报，以及本仓库的 Agent Skill。各 Step 的详细状态、验收与偏差以方案文档第 4 节「分步计划」和第 9 节「执行记录」为准，本文件不再重复。
 
 ## 目录结构
 
@@ -18,20 +18,34 @@ Step 0（仓库初始化）与 Step 1（后端骨架，可在 3001 启动）已�
 trend-compass/
 ├── README.md
 ├── .gitignore
-├── api/                          # Express 5 + TypeScript 后端（Step 1 已建，无业务接口）
+├── api/                          # Express 5 + TypeScript 后端
 │   ├── package.json
 │   ├── package-lock.json
 │   ├── tsconfig.json
-│   ├── .env.example              # 只有 PORT=3001 占位
-│   └── src/main.ts               # 启动入口，监听 3001
-└── specs/                        # 需求、方案与 Step 说明
-    ├── 需求规格.md
-    ├── 实施方案-最小可运行骨架.md
-    ├── 任务说明-Step1-后端骨架.md
-    └── Step1-说明.md
+│   ├── .env.example              # 端口与 AI 模型占位（不含真实 key）
+│   ├── src/                      # probe / beacons / watch-terms / sweep / flare 等模块
+│   └── tests/                    # node:test，离线跑
+├── web/                          # Vite + React 前端
+│   ├── src/                      # App.tsx + index.css（三国水墨）
+│   └── tests/                    # SSR 结构回归锁
+├── skills/
+│   └── trend-compass/            # 可装到别的 AI 的技能包（见下节）
+│       ├── SKILL.md
+│       ├── scripts/              # collect.mjs / format.mjs（纯 .mjs，零依赖）
+│       ├── references/           # 接口契约、报告规范
+│       └── tests/                # node --test，独立于 api/web
+└── specs/                        # 需求、方案与各 Step 说明
 ```
 
-`node_modules/`、`dist/`、`.env` 不入库（见 `.gitignore`）；前端 `web/` 尚未创建。
+`node_modules/`、`dist/`、`.env`、`api/data/*.json`、`*.tsbuildinfo` 不入库（见 `.gitignore`）。
+
+## Agent Skill 用法
+
+`skills/trend-compass/` 是一个标准 Agent Skills 技能包，可直接复制到 Cursor / Claude Code 等支持 Skills 的工具里使用，**不需要安装任何依赖**（Node 18+ 即可）。
+
+- 技能会先用 2 秒探测本地后端 `http://localhost:3001/api/probe/status`：在线则读 `/api/sweep/latest` 的巡检快照，带真实 AI 判定；不在线则静默降级为直连 HackerNews 自抓，两条路径输出**同一套字段**。
+- 自然语言调用示例：「用 trend-compass 看看今天 HackerNews 有什么热点，挑 5 条生成简报」「查一下率土之滨最近有没有更新」。
+- 手动验证：`node skills/trend-compass/scripts/collect.mjs --keyword "AI" --limit 5 | node skills/trend-compass/scripts/format.mjs`
 
 ## 文档
 
