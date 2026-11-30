@@ -28,6 +28,8 @@ export function createSweepRunner(options: {
   fileStore: FileSweepStore
   // 可选钩子：不传时行为完全不变（Step 10 既有测试依赖这点）
   onSnapshot?: (snapshot: SweepSnapshot) => void
+  // 可选新鲜度过滤：不传时不过滤，行为与 Step 14 完全一致
+  isFresh?: (publishedAt: string) => boolean
 }): SweepRunner {
   let running = false
   let lastSnapshot: SweepSnapshot | null = null
@@ -68,7 +70,16 @@ export function createSweepRunner(options: {
       if (beacons.length > 0) {
         matches = options.matchBeacons(beacons, options.listTerms())
         const beaconById = new Map(beacons.map((beacon) => [beacon.id, beacon]))
-        const matched = matches.filter((match) => match.matchedTerms.length > 0).slice(0, MAX_AUDITS)
+        const matchedCandidates = matches.filter((match) => match.matchedTerms.length > 0)
+        // 可选新鲜度过滤：不传时不过滤，行为与 Step 14 完全一致
+        // 注意顺序：先过滤再 slice(MAX_AUDITS)，确保"新鲜的前 5 条"能被审到
+        const matched = matchedCandidates
+          .filter((match) => {
+            if (!options.isFresh) return true
+            const beacon = beaconById.get(match.beaconId)
+            return beacon ? options.isFresh(beacon.publishedAt) : true
+          })
+          .slice(0, MAX_AUDITS)
 
         // 逐条审核，一条失败不影响其余（不做并发）
         for (const match of matched) {

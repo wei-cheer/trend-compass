@@ -22,6 +22,7 @@ import { matchBeacons } from './modules/beaconmatch/matcher.js'
 import { activeStore } from './modules/watchterm/store.js'
 import { activeAuditClient } from './modules/beaconaudit/store.js'
 import { resolveAuditModel } from './modules/beaconaudit/prompt.js'
+import { isFresh as isFreshPure, resolveFreshWindowMs } from './modules/freshness/is-fresh.js'
 
 dotenv.config()
 
@@ -64,6 +65,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     memoryStore: activeMemoryStore,
     fileStore: activeFileStore,
     onSnapshot: (snapshot) => activeFlareHub.publish(snapshot),
+    isFresh: (publishedAt) =>
+      isFreshPure(publishedAt, Date.now(), resolveFreshWindowMs(process.env.SWEEP_FRESH_DAYS)),
   })
   setSweepRunner(sweepRunner)
 
