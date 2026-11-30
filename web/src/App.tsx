@@ -58,6 +58,7 @@ interface WatchTerm {
   category: WatchCategory
   isActive: boolean
   createdAt: string
+  aliases?: string[]
 }
 
 interface BeaconAudit {
@@ -93,6 +94,7 @@ export default function App() {
   const [terms, setTerms] = useState<WatchTerm[]>([])
   const [termsFailed, setTermsFailed] = useState(false)
   const [newText, setNewText] = useState('')
+  const [newAliases, setNewAliases] = useState('')
   const [newCategory, setNewCategory] = useState<WatchCategory>('official')
   const [formError, setFormError] = useState('')
 
@@ -265,11 +267,16 @@ export default function App() {
       return
     }
 
+    const aliases = newAliases
+      .split(/[,，]/)
+      .map((alias) => alias.trim())
+      .filter(Boolean)
+
     try {
       const res = await fetch(WATCH_TERMS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, category: newCategory }),
+        body: JSON.stringify({ text, category: newCategory, aliases }),
       })
       if (res.status === 409) {
         setFormError('该关键词已存在')
@@ -280,6 +287,7 @@ export default function App() {
         return
       }
       setNewText('')
+      setNewAliases('')
       setFormError('')
       await loadTerms()
     } catch {
@@ -472,6 +480,13 @@ export default function App() {
             placeholder="输入要盯的关键词"
             onChange={(event) => setNewText(event.target.value)}
           />
+          <input
+            className="watchterm-form__aliases"
+            type="text"
+            value={newAliases}
+            placeholder="别名（可选，逗号分隔）"
+            onChange={(event) => setNewAliases(event.target.value)}
+          />
           <select
             className="watchterm-form__select"
             value={newCategory}
@@ -494,6 +509,9 @@ export default function App() {
           <article key={term.id} className={`watchterm-item${term.isActive ? '' : ' watchterm-item--off'}`}>
             <div className="watchterm-item__main">
               <span className="watchterm-item__text">{term.text}</span>
+              {term.aliases && term.aliases.length > 0 && (
+                <span className="watchterm-item__aliases">别名：{term.aliases.join('、')}</span>
+              )}
               <span className="watchterm-item__category">{CATEGORY_LABELS[term.category]}</span>
             </div>
             <div className="watchterm-item__actions">

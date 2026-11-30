@@ -13,7 +13,7 @@ interface StoreFile {
 
 export interface WatchTermStore {
   list(): WatchTerm[]
-  add(text: string, category: WatchCategory): WatchTerm
+  add(text: string, category: WatchCategory, aliases?: string[]): WatchTerm
   remove(id: string): boolean
   toggle(id: string): WatchTerm | null
 }
@@ -31,7 +31,11 @@ export function createWatchTermStore(filePath: string): WatchTermStore {
       if (!parsed || !Array.isArray(parsed.terms)) {
         throw new Error('terms 不是数组')
       }
-      return parsed.terms
+      // 老数据没有 aliases：读取时补 []，不写回、不动 version
+      return parsed.terms.map((term) => ({
+        ...term,
+        aliases: Array.isArray(term.aliases) ? term.aliases : [],
+      }))
     } catch (error) {
       console.warn(`[watchterm] 读取失败，按空库处理：${(error as Error).message}（${filePath}）`)
       return []
@@ -59,8 +63,9 @@ export function createWatchTermStore(filePath: string): WatchTermStore {
         .map(({ term }) => term)
     },
 
-    add(text, category) {
+    add(text, category, aliases = []) {
       const normalized = text.trim()
+      const normalizedAliases = aliases.map((alias) => alias.trim()).filter(Boolean)
       const terms = readAll()
 
       if (terms.some((term) => term.text === normalized)) {
@@ -73,6 +78,7 @@ export function createWatchTermStore(filePath: string): WatchTermStore {
         category,
         isActive: true,
         createdAt: new Date().toISOString(),
+        aliases: normalizedAliases,
       }
       writeAll([...terms, term])
       return term

@@ -4,6 +4,10 @@ import type { WatchCategory } from './types.js'
 
 const CATEGORIES: WatchCategory[] = ['official', 'other-game', 'outside']
 
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
 export const watchTermRouter = Router()
 
 watchTermRouter.get('/', (_req, res) => {
@@ -12,17 +16,24 @@ watchTermRouter.get('/', (_req, res) => {
 })
 
 watchTermRouter.post('/', (req, res) => {
-  const body = req.body as { text?: unknown; category?: unknown } | undefined
+  const body = req.body as { text?: unknown; category?: unknown; aliases?: unknown } | undefined
   const text = typeof body?.text === 'string' ? body.text.trim() : ''
   const category = body?.category
+  const rawAliases = body?.aliases
 
   if (!text || !CATEGORIES.includes(category as WatchCategory)) {
     res.status(400).json({ error: 'text 不能为空，category 必须是 official / other-game / outside' })
     return
   }
 
+  // aliases 可选；给了就必须是字符串数组
+  if (rawAliases !== undefined && !isStringArray(rawAliases)) {
+    res.status(400).json({ error: 'aliases 必须是字符串数组' })
+    return
+  }
+
   try {
-    const term = activeStore.add(text, category as WatchCategory)
+    const term = activeStore.add(text, category as WatchCategory, rawAliases ?? [])
     res.status(201).json({ term })
   } catch (error) {
     if ((error as { code?: string }).code === DUPLICATE_CODE) {

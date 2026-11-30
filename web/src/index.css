@@ -334,6 +334,7 @@ body {
 }
 
 .watchterm-form__input,
+.watchterm-form__aliases,
 .watchterm-form__select {
   padding: var(--space-2) var(--space-3);
   color: var(--paper);
@@ -349,6 +350,15 @@ body {
 }
 
 .watchterm-form__input::placeholder {
+  color: var(--paper-dim);
+}
+
+.watchterm-form__aliases {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+
+.watchterm-form__aliases::placeholder {
   color: var(--paper-dim);
 }
 
@@ -406,6 +416,11 @@ body {
   color: var(--paper);
   font-size: var(--fs-body);
   font-weight: var(--fw-bold);
+}
+
+.watchterm-item__aliases {
+  color: var(--paper-dim);
+  font-size: var(--fs-caption);
 }
 
 .watchterm-item__category {
