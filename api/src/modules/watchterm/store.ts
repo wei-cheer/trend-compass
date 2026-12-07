@@ -16,6 +16,8 @@ export interface WatchTermStore {
   add(text: string, category: WatchCategory, aliases?: string[]): WatchTerm
   remove(id: string): boolean
   toggle(id: string): WatchTerm | null
+  // 红阶段：先 return null；绿阶段实现
+  updateAliases(id: string, aliases: string[]): WatchTerm | null
 }
 
 export function createWatchTermStore(filePath: string): WatchTermStore {
@@ -69,7 +71,11 @@ export function createWatchTermStore(filePath: string): WatchTermStore {
       const terms = readAll()
 
       if (terms.some((term) => term.text === normalized)) {
-        throw Object.assign(new Error('duplicate'), { code: DUPLICATE_CODE })
+        const dup = terms.find((t) => t.text === normalized)!
+        throw Object.assign(new Error('duplicate'), {
+          code: DUPLICATE_CODE,
+          term: dup,
+        })
       }
 
       const term: WatchTerm = {
@@ -98,6 +104,22 @@ export function createWatchTermStore(filePath: string): WatchTermStore {
       if (!target) return null
 
       const updated: WatchTerm = { ...target, isActive: !target.isActive }
+      writeAll(terms.map((term) => (term.id === id ? updated : term)))
+      return updated
+    },
+
+    updateAliases(id, aliases) {
+      const terms = readAll()
+      const target = terms.find((term) => term.id === id)
+      if (!target) return null
+
+      // 归一化规则与 add() 完全一致：trim + filter(Boolean)
+      const normalizedAliases = aliases.map((alias) => alias.trim()).filter(Boolean)
+
+      const updated: WatchTerm = {
+        ...target,
+        aliases: normalizedAliases,
+      }
       writeAll(terms.map((term) => (term.id === id ? updated : term)))
       return updated
     },

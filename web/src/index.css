@@ -838,3 +838,58 @@ body {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Step 20: 冲突处理条 */
+.watchterm-board__conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-3);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--gold) 12%, transparent);
+}
+
+.watchterm-board__conflict-text {
+  margin: 0;
+  flex: 1 1 240px;
+  color: var(--ink);
+  font-size: var(--fs-body);
+}
+
+.watchterm-board__conflict-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.watchterm-board__conflict-confirm,
+.watchterm-board__conflict-cancel {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--fs-body);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.watchterm-board__conflict-confirm {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink-bg);
+  font-weight: var(--fw-bold);
+}
+
+.watchterm-board__conflict-confirm:hover {
+  filter: brightness(1.08);
+}
+
+.watchterm-board__conflict-cancel {
+  background: transparent;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.watchterm-board__conflict-cancel:hover {
+  background: color-mix(in oklab, var(--gold) 10%, transparent);
+}

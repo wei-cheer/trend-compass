@@ -13,6 +13,8 @@ import BeaconCard from './BeaconCard'
 import { toggleExpand, nextExpandAll } from './beacon-expand'
 import { relativeTime, formatAbsolute } from './relative-time'
 import { mergeVariants } from './key-expand'
+import { decideAddResult } from './watchterm-save'
+import AliasConflictBar from './AliasConflictBar'
 
 const PROBE_URL = 'http://localhost:3001/api/probe/status'
 const KEY_EXPAND_URL = 'http://localhost:3001/api/key-expand'
@@ -117,6 +119,9 @@ export default function App() {
   // Step 19: AI 生成别名独立的 state（不复用 formError）
   const [expanding, setExpanding] = useState(false)
   const [expandError, setExpandError] = useState('')
+
+  // Step 20: 冲突处理 —— 与 formError 互斥
+  const [conflictTermId, setConflictTermId] = useState<string | null>(null)
 
   // Step 17: 筛选与排序状态，从 URL 初始化
   const initialParse =
@@ -341,6 +346,7 @@ export default function App() {
     const text = newText.trim()
     if (!text) {
       setFormError('关键词不能为空')
+      setConflictTermId(null)
       return
     }
 
@@ -355,14 +361,90 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, category: newCategory, aliases }),
       })
-      if (res.status === 409) {
-        setFormError('该关键词已存在')
-        return
+
+      // 读 body —— 2xx 可能有 termId、409 一定有 existingTermId
+      let rawBody: Record<string, unknown> | null = null
+      try {
+        if (res.ok || res.status === 409) {
+          rawBody = (await res.json()) as Record<string, unknown>
+        }
+      } catch {
+        rawBody = null
       }
+      const body = rawBody as { termId?: unknown; existingTermId?: unknown } | null
+      const rawTermId = (typeof body?.termId === 'string' ? body.termId : undefined)
+        ?? (typeof body?.existingTermId === 'string' ? body.existingTermId : undefined)
+      const existingTermId: string | undefined = rawTermId
+
+      const decision = decideAddResult(res.status, existingTermId)
+
+      switch (decision.type) {
+        case 'created':
+          setNewText('')
+          setNewAliases('')
+          setFormError('')
+          setConflictTermId(null)
+          await loadTerms()
+          break
+        case 'conflict':
+          // 冲突条与 formError 互斥；不清空输入框，让用户选"更新别名"或"取消"
+          setConflictTermId(decision.termId)
+          setFormError('')
+          break
+        case 'error':
+          setConflictTermId(null)
+          setFormError(decision.message)
+          break
+      }
+    } catch {
+      setConflictTermId(null)
+      setFormError('后端不可达')
+    }
+  }
+
+  function handleCancelConflict() {
+    setConflictTermId(null)
+  }
+
+  async function handleUpdateAliases() {
+    if (!conflictTermId) return
+
+    // 从当前 terms 找已存在的 term 拿它的现有 aliases
+    const existing = terms.find((t) => t.id === conflictTermId)
+    if (!existing) {
+      setConflictTermId(null)
+      setFormError('关键词不存在，请刷新页面')
+      return
+    }
+
+    // 合并：existing.aliases + 用户输入（trim+去空），去重大小写不敏感
+    const inputAliases = newAliases
+      .split(/[,，]/)
+      .map((a) => a.trim())
+      .filter(Boolean)
+
+    const seen = new Set<string>()
+    const merged: string[] = []
+    const existingAliases = existing.aliases ?? []
+    for (const a of [...existingAliases, ...inputAliases]) {
+      const key = a.toLowerCase()
+      if (!seen.has(key)) {
+        seen.add(key)
+        merged.push(a)
+      }
+    }
+
+    try {
+      const res = await fetch(`${WATCH_TERMS_URL}/${conflictTermId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ aliases: merged }),
+      })
       if (!res.ok) {
-        setFormError('添加失败')
+        setFormError('更新别名失败')
         return
       }
+      setConflictTermId(null)
       setNewText('')
       setNewAliases('')
       setFormError('')
@@ -712,6 +794,17 @@ export default function App() {
           </button>
         </form>
         {formError && <p className="watchterm-board__error">{formError}</p>}
+        {/* Step 20: 冲突处理条 —— 与 formError 互斥 */}
+        {conflictTermId && (() => {
+          const conflictTerm = terms.find((t) => t.id === conflictTermId)
+          return (
+            <AliasConflictBar
+              aliasCount={conflictTerm?.aliases?.length ?? 0}
+              onConfirm={() => void handleUpdateAliases()}
+              onCancel={handleCancelConflict}
+            />
+          )
+        })()}
         {expandError && <p className="watchterm-board__error">{expandError}</p>}
         {termsFailed && <p className="beacon-board__hint">关键词拉取失败</p>}
         {!termsFailed && terms.length === 0 && (

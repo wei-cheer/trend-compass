@@ -36,8 +36,9 @@ watchTermRouter.post('/', (req, res) => {
     const term = activeStore.add(text, category as WatchCategory, rawAliases ?? [])
     res.status(201).json({ term })
   } catch (error) {
-    if ((error as { code?: string }).code === DUPLICATE_CODE) {
-      res.status(409).json({ error: '该关键词已存在' })
+    if ((error as { code?: string; term?: { id: string } }).code === DUPLICATE_CODE) {
+      const existingId = (error as { term?: { id: string } }).term?.id
+      res.status(409).json({ error: '该关键词已存在', termId: existingId })
       return
     }
     throw error
@@ -54,6 +55,27 @@ watchTermRouter.delete('/:id', (req, res) => {
 
 watchTermRouter.patch('/:id/toggle', (req, res) => {
   const term = activeStore.toggle(req.params.id)
+  if (!term) {
+    res.status(404).json({ error: '关键词不存在' })
+    return
+  }
+  res.json({ term })
+})
+
+watchTermRouter.patch('/:id', (req, res) => {
+  const body = req.body as { aliases?: unknown } | undefined
+
+  // aliases 缺失按 400，不是清空
+  if (body?.aliases === undefined) {
+    res.status(400).json({ error: 'aliases 必须提供（传 [] 是合法清空）' })
+    return
+  }
+  if (!isStringArray(body.aliases)) {
+    res.status(400).json({ error: 'aliases 必须是字符串数组' })
+    return
+  }
+
+  const term = activeStore.updateAliases(req.params.id, body.aliases)
   if (!term) {
     res.status(404).json({ error: '关键词不存在' })
     return
