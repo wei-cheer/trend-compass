@@ -6,6 +6,7 @@ import { beaconRouter } from './modules/beacon/router.js'
 import { watchTermRouter } from './modules/watchterm/router.js'
 import { beaconMatchRouter } from './modules/beaconmatch/router.js'
 import { beaconAuditRouter } from './modules/beaconaudit/router.js'
+import { keyExpandRouter } from './modules/keyexpand/router.js'
 import { sweepRouter } from './modules/sweep/router.js'
 import { flareRouter } from './modules/flare/router.js'
 import { activeFlareHub, setFlareHub } from './modules/flare/store.js'
@@ -48,6 +49,7 @@ app.use('/api/beacons', beaconRouter)
 app.use('/api/watch-terms', watchTermRouter)
 app.use('/api/beacon-match', beaconMatchRouter)
 app.use('/api/beacon-audit', beaconAuditRouter)
+app.use('/api/key-expand', keyExpandRouter)
 app.use('/api/sweep', sweepRouter)
 app.use('/api/flare', flareRouter)
 

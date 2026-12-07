@@ -12,8 +12,10 @@ import {
 import BeaconCard from './BeaconCard'
 import { toggleExpand, nextExpandAll } from './beacon-expand'
 import { relativeTime, formatAbsolute } from './relative-time'
+import { mergeVariants } from './key-expand'
 
 const PROBE_URL = 'http://localhost:3001/api/probe/status'
+const KEY_EXPAND_URL = 'http://localhost:3001/api/key-expand'
 const WATCH_TERMS_URL = 'http://localhost:3001/api/watch-terms'
 const SWEEP_URL = 'http://localhost:3001/api/sweep'
 const FLARE_URL = 'http://localhost:3001/api/flare'
@@ -111,6 +113,10 @@ export default function App() {
   const [newAliases, setNewAliases] = useState('')
   const [newCategory, setNewCategory] = useState<WatchCategory>('official')
   const [formError, setFormError] = useState('')
+
+  // Step 19: AI 生成别名独立的 state（不复用 formError）
+  const [expanding, setExpanding] = useState(false)
+  const [expandError, setExpandError] = useState('')
 
   // Step 17: 筛选与排序状态，从 URL 初始化
   const initialParse =
@@ -374,6 +380,38 @@ export default function App() {
   async function handleRemove(id: string) {
     await fetch(`${WATCH_TERMS_URL}/${id}`, { method: 'DELETE' })
     await loadTerms()
+  }
+
+  // Step 19: AI 生成别名 —— 结果填进 newAliases 输入框（不自动保存）
+  async function handleExpand() {
+    const text = newText.trim()
+    if (!text) {
+      setFormError('先填关键词，再生成别名')
+      return
+    }
+    setExpanding(true)
+    setExpandError('')
+    try {
+      const res = await fetch(KEY_EXPAND_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      })
+      if (!res.ok) {
+        setExpandError('生成失败')
+        return
+      }
+      const data = (await res.json()) as { variants?: string[]; degraded?: boolean }
+      if (data.degraded) {
+        setExpandError('AI 未配置或调用失败')
+        return
+      }
+      setNewAliases((prev) => mergeVariants(prev, data.variants ?? []))
+    } catch {
+      setExpandError('后端不可达')
+    } finally {
+      setExpanding(false)
+    }
   }
 
   return (
@@ -651,6 +689,15 @@ export default function App() {
             placeholder="别名（可选，逗号分隔）"
             onChange={(event) => setNewAliases(event.target.value)}
           />
+          {/* Step 19: AI 生成别名按钮 —— type="button" 防 form submit */}
+          <button
+            type="button"
+            className="watchterm-form__expand"
+            onClick={() => void handleExpand()}
+            disabled={expanding}
+          >
+            {expanding ? '生成中…' : 'AI 生成别名'}
+          </button>
           <select
             className="watchterm-form__select"
             value={newCategory}
@@ -665,6 +712,7 @@ export default function App() {
           </button>
         </form>
         {formError && <p className="watchterm-board__error">{formError}</p>}
+        {expandError && <p className="watchterm-board__error">{expandError}</p>}
         {termsFailed && <p className="beacon-board__hint">关键词拉取失败</p>}
         {!termsFailed && terms.length === 0 && (
           <p className="beacon-board__hint">暂无关键词，先添加一个吧</p>
