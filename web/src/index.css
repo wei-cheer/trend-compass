@@ -689,3 +689,132 @@ body {
   color: var(--cinnabar);
   border-color: var(--cinnabar);
 }
+
+/* ====== Step 18: 卡片"一眼值不值"展示（相对时间 / AI 徽章 / 理由折叠） ====== */
+
+/* 徽章行：AI 判定 + 重要性 + 相关度，缺失项不渲染 */
+.beacon-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-caption);
+}
+
+.beacon-card__verdict {
+  color: var(--gold);
+  font-weight: var(--fw-bold);
+}
+
+/* 存疑：朱砂警示 */
+.beacon-card__verdict--warn {
+  color: var(--cinnabar-hover);
+}
+
+/* 降级：不靠颜色，改虚线左边框 */
+.beacon-card__verdict--degraded {
+  color: var(--paper-dim);
+  font-weight: var(--fw-normal);
+  border-bottom: 1px dashed var(--paper-dim);
+}
+
+/* 通用小徽章：描边不填充，克制 */
+.beacon-badge {
+  padding: 0 var(--space-2);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-tight);
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius-sm);
+}
+
+.beacon-badge--urgent {
+  color: var(--cinnabar-hover);
+  border-color: var(--cinnabar);
+}
+
+.beacon-badge--high {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.beacon-badge--medium {
+  color: var(--celadon);
+  border-color: var(--celadon);
+}
+
+.beacon-badge--low {
+  color: var(--paper-dim);
+  border-color: var(--ink-line);
+}
+
+.beacon-badge--relevance {
+  color: var(--paper-dim);
+  border-color: var(--ink-line);
+}
+
+/* 理由区：左侧金线，与旧 .beacon-audit 视觉一致 */
+.beacon-card__audit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--gold);
+}
+
+.beacon-card__reason {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--paper);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-base);
+}
+
+.beacon-card__toggle {
+  padding: 0 var(--space-2);
+  color: var(--gold);
+  font-family: inherit;
+  font-size: var(--fs-caption);
+  background: transparent;
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.beacon-card__toggle:hover {
+  color: var(--paper);
+  border-color: var(--gold);
+}
+
+/* 一键展开/折叠：工具栏与审核面板之间的独立操作行 */
+.beacon-board__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.beacon-board__expand-all {
+  padding: var(--space-1) var(--space-3);
+  color: var(--paper-dim);
+  font-family: inherit;
+  font-size: var(--fs-caption);
+  background: transparent;
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.beacon-board__expand-all:hover:not(:disabled) {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+/* 无任何可展开理由时置灰，不外显为可点 */
+.beacon-board__expand-all:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
