@@ -20,7 +20,13 @@ export function createSweepRunner(options: {
     title: string,
     terms: string[],
     model?: string
-  ) => Promise<{ isReal: boolean; reason: string; degraded: boolean }>
+  ) => Promise<{
+    isReal: boolean
+    reason: string
+    degraded: boolean
+    importance?: 'urgent' | 'high' | 'medium' | 'low'
+    relevance?: number
+  }>
   listTerms: () => WatchTerm[]
   resolveModel: (requested: string | undefined) => string
   getMode: () => SweepMode
@@ -94,6 +100,9 @@ export function createSweepRunner(options: {
               isReal: result.isReal,
               reason: result.reason,
               degraded: result.degraded,
+              // degraded 时不带；正常时透传（解析器已条件过滤）
+              ...(result.importance !== undefined ? { importance: result.importance } : {}),
+              ...(result.relevance !== undefined ? { relevance: result.relevance } : {}),
             })
             if (result.degraded) status = 'degraded'
           } catch {

@@ -10,6 +10,9 @@ export interface AuditResult {
   isReal: boolean
   reason: string
   degraded: boolean
+  // 正常 AI 返回才带；degraded() 只返回前 3 字段
+  importance?: 'urgent' | 'high' | 'medium' | 'low'
+  relevance?: number
 }
 
 export interface AuditClient {

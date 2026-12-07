@@ -39,6 +39,9 @@ beaconAuditRouter.post('/', async (req, res) => {
           isReal: result.isReal,
           reason: result.reason,
           degraded: result.degraded,
+          // degraded 时不带；正常时透传（解析器已条件过滤）
+          ...(result.importance !== undefined ? { importance: result.importance } : {}),
+          ...(result.relevance !== undefined ? { relevance: result.relevance } : {}),
         })
       } catch {
         audits.push({
