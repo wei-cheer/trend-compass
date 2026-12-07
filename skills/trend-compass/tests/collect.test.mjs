@@ -51,6 +51,7 @@ const EXPECTED_KEYS = [
   'audits',
   'model',
   'status',
+  'sources',
 ]
 
 test('probe 通：走 API 路径，快照里的 audits / model / status 原样带入', async () => {

@@ -46,6 +46,8 @@ test('fallback 模式：标注未接后端，无 AI 判定段，也不崩', () =
     model: null,
     status: 'degraded',
     keyword: '',
+    // 契约要求：fallback 结果必须带 sources；这里只抓了 HackerNews
+    sources: ['hackernews'],
   })
 
   assert.match(md, /未接后端/, '应说明走的是本地降级路径')

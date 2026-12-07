@@ -7,6 +7,18 @@ function formatTime(iso) {
   return date.toISOString().replace('T', ' ').slice(0, 19)
 }
 
+// 降级模式实际用到的自抓源 → 数据来源说明
+export function describeFallbackSources(sources) {
+  const list = Array.isArray(sources) ? sources : []
+  const hasStzb = list.includes('stzb')
+  const hasHackerNews = list.includes('hackernews')
+
+  if (hasStzb && hasHackerNews) return '本地直连 stzb 公告 + HackerNews（未接后端，无 AI 审核）'
+  if (hasStzb) return '本地直连 stzb 公告（未接后端，无 AI 审核）'
+  if (hasHackerNews) return '本地直连 HackerNews（未接后端，无 AI 审核）'
+  return '本地直连（未接后端，无 AI 审核；本次自抓源均不可用）'
+}
+
 export function formatReport(result) {
   const data = result ?? {}
   const beacons = Array.isArray(data.beacons) ? data.beacons : []
@@ -16,10 +28,10 @@ export function formatReport(result) {
 
   const lines = ['# 烽火 · 热点罗盘报告', '']
   lines.push(`生成时间：${formatTime(data.fetchedAt)}`)
+
+  // sources 缺失就是"不知道"，如实说"源不可用"，不替调用方编一个具体来源
   lines.push(
-    isApi
-      ? '数据来源：后端快照（含 AI 审核）'
-      : '数据来源：本地直连 HackerNews（未接后端，无 AI 审核）'
+    `数据来源：${isApi ? '后端快照（含 AI 审核）' : describeFallbackSources(data.sources)}`
   )
   if (typeof data.keyword === 'string' && data.keyword) {
     lines.push(`筛选关键词：${data.keyword}`)

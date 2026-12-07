@@ -2,6 +2,8 @@
 // 双路径采集：本地 API 优先，探测失败静默降级为自抓 HackerNews
 // 约定：stdout 只输出 JSON，诊断写 stderr；任何失败都输出空结果并退出码 0
 
+import { collectFromStzb, STZB_NOTICE_URL } from './stzb.mjs'
+
 const DEFAULT_PROBE_URL = 'http://localhost:3001/api/probe/status'
 const DEFAULT_LATEST_URL = 'http://localhost:3001/api/sweep/latest'
 const DEFAULT_HN_TOP_URL = 'https://hacker-news.firebaseio.com/v0/topstories.json'
@@ -34,6 +36,22 @@ export function filterByKeyword(beacons, keyword) {
   return beacons.filter((beacon) => String(beacon.title ?? '').toLowerCase().includes(needle))
 }
 
+// api 模式的筛选口径：matchedTerms 双向子串命中 OR title 字面兜底
+export function matchesKeyword(beacon, matchedTerms, keyword) {
+  if (typeof keyword !== 'string' || keyword.trim() === '') return true
+  const kw = keyword.trim().toLowerCase()
+
+  const terms = Array.isArray(matchedTerms) ? matchedTerms : []
+  for (const term of terms) {
+    const norm = String(term ?? '').toLowerCase()
+    // 别名命中但 title 没有原词；也允许用户输入是命中词的子串（如「率土」命中「率土之滨」）
+    if (norm && (norm.includes(kw) || kw.includes(norm))) return true
+  }
+
+  // 用户传的是别名本身（如 --keyword STZB），只能靠 title 字面
+  return String(beacon?.title ?? '').toLowerCase().includes(kw)
+}
+
 // 两条路径字段一致性的唯一收口：所有缺省值都在这里补
 export function buildCollectResult(input = {}) {
   const mode = input.mode === 'api' ? 'api' : 'fallback'
@@ -49,6 +67,13 @@ export function buildCollectResult(input = {}) {
     audits: mode === 'api' && Array.isArray(input.audits) ? input.audits : [],
     model: mode === 'api' ? (typeof input.model === 'string' ? input.model : null) : null,
     status: mode === 'api' && input.status !== 'degraded' ? 'ok' : 'degraded',
+    // api 模式没有自抓源；fallback 只认白名单，防脏值进报告
+    sources:
+      mode === 'api'
+        ? []
+        : Array.isArray(input.sources)
+          ? input.sources.filter((source) => source === 'stzb' || source === 'hackernews')
+          : [],
   }
 }
 
@@ -91,17 +116,19 @@ async function collectFromApi({ fetchFn, keyword, limit, latestUrl, now }) {
     return buildCollectResult({ mode: 'api', fetchedAt: now(), keyword })
   }
 
-  const beacons = filterByKeyword(
-    Array.isArray(snapshot.beacons) ? snapshot.beacons : [],
-    keyword
-  ).slice(0, limit)
-  const keptIds = new Set(beacons.map((beacon) => beacon.id))
+  const allBeacons = Array.isArray(snapshot.beacons) ? snapshot.beacons : []
+  const matchList = Array.isArray(snapshot.matches) ? snapshot.matches : []
+  const termsById = new Map(matchList.map((match) => [match.beaconId, match.matchedTerms ?? []]))
+  const kept = allBeacons
+    .filter((beacon) => matchesKeyword(beacon, termsById.get(beacon.id), keyword))
+    .slice(0, limit)
+  const keptIds = new Set(kept.map((beacon) => beacon.id))
 
   return buildCollectResult({
     mode: 'api',
     fetchedAt: now(),
     keyword,
-    beacons,
+    beacons: kept,
     matches: (Array.isArray(snapshot.matches) ? snapshot.matches : []).filter((match) =>
       keptIds.has(match.beaconId)
     ),
@@ -131,12 +158,7 @@ async function collectFromHackerNews({ fetchFn, keyword, limit, hnTopUrl, now })
     .filter((item) => item && item.title)
     .map((item) => normalizeHnStory(item))
 
-  return buildCollectResult({
-    mode: 'fallback',
-    fetchedAt: now(),
-    keyword,
-    beacons: filterByKeyword(beacons, keyword).slice(0, limit),
-  })
+  return filterByKeyword(beacons, keyword).slice(0, limit)
 }
 
 export async function collect(options = {}) {
@@ -146,6 +168,8 @@ export async function collect(options = {}) {
   const probeUrl = options.probeUrl ?? DEFAULT_PROBE_URL
   const latestUrl = options.latestUrl ?? DEFAULT_LATEST_URL
   const hnTopUrl = options.hnTopUrl ?? DEFAULT_HN_TOP_URL
+  const stzbUrl = options.stzbUrl ?? STZB_NOTICE_URL
+  const decodeFn = options.decodeFn
   const now = options.now ?? (() => new Date().toISOString())
 
   let apiOnline = false
@@ -164,12 +188,36 @@ export async function collect(options = {}) {
     }
   }
 
-  try {
-    return await collectFromHackerNews({ fetchFn, keyword, limit, hnTopUrl, now })
-  } catch (error) {
-    process.stderr.write(`collect: HackerNews 也不可用，返回空结果（${error.message}）\n`)
-    return buildCollectResult({ mode: 'fallback', fetchedAt: now(), keyword })
+  // 两源并发，谁挂都不影响另一个；sources 只看该源 promise 是否 reject
+  const [stzbResult, hnResult] = await Promise.allSettled([
+    collectFromStzb({ fetchFn, keyword, limit, stzbUrl, decodeFn, now }),
+    collectFromHackerNews({ fetchFn, keyword, limit, hnTopUrl, now }),
+  ])
+
+  const sources = []
+  const merged = []
+
+  if (stzbResult.status === 'fulfilled') {
+    sources.push('stzb')
+    merged.push(...stzbResult.value)
+  } else {
+    process.stderr.write(`collect: stzb 不可用（${stzbResult.reason?.message ?? stzbResult.reason}）\n`)
   }
+
+  if (hnResult.status === 'fulfilled') {
+    sources.push('hackernews')
+    merged.push(...hnResult.value)
+  } else {
+    process.stderr.write(`collect: HackerNews 不可用（${hnResult.reason?.message ?? hnResult.reason}）\n`)
+  }
+
+  return buildCollectResult({
+    mode: 'fallback',
+    fetchedAt: now(),
+    keyword,
+    beacons: filterByKeyword(merged, keyword).slice(0, limit),
+    sources,
+  })
 }
 
 function parseArgs(argv) {
