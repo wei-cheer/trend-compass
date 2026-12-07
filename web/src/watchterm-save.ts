@@ -4,10 +4,6 @@ export type AddDecision =
   | { type: 'error'; message: string }
 
 /**
- * 解析 POST /api/watch-terms 的返回，给前端决定下一步。
- * 先判 409 再判 2xx —— 409 不是成功创建，必须先处理冲突。
- */
-/**
  * 合并已有关键词的 aliases 与用户输入的变体串。
  * - input 是逗号（半角 / 全角）分隔原始串，内部 split/trim/filter
  * - existing 全部保留在前，input 中未出现过的追加在后
@@ -32,6 +28,10 @@ export function mergeAliases(existing: string[], input: string): string[] {
   return merged
 }
 
+/**
+ * 解析 POST /api/watch-terms 的返回，给前端决定下一步。
+ * 先判 409 再判 2xx —— 409 不是成功创建，必须先处理冲突。
+ */
 export function decideAddResult(
   status: number,
   existingTermId: string | undefined,
