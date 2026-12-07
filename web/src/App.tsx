@@ -9,6 +9,9 @@ import {
   type FilterCriteria,
   type SortKey,
 } from './beacon-filter'
+import BeaconCard from './BeaconCard'
+import { toggleExpand, nextExpandAll } from './beacon-expand'
+import { relativeTime, formatAbsolute } from './relative-time'
 
 const PROBE_URL = 'http://localhost:3001/api/probe/status'
 const WATCH_TERMS_URL = 'http://localhost:3001/api/watch-terms'
@@ -115,6 +118,12 @@ export default function App() {
   const [filter, setFilter] = useState<FilterCriteria>(initialParse.criteria)
   const [sortKey, setSortKey] = useState<SortKey>(initialParse.sortKey)
 
+  // Step 18: nowMs 单一来源（BeaconCard / filterViews / 巡检条都用它）
+  const [nowMs] = useState(() => Date.now())
+
+  // Step 18: 展开状态用 beaconId 做 key，严格走 toggleExpand / nextExpandAll
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set())
+
   // URL 写回：filter / sortKey 变化时 replaceState
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -139,9 +148,26 @@ export default function App() {
       })),
     }
     const all = buildViews(snapshot)
-    const filtered = filterViews(all, filter, Date.now())
+    const filtered = filterViews(all, filter, nowMs)
     return sortViews(filtered, sortKey)
-  }, [beacons, matchTags, audits, filter, sortKey])
+  }, [beacons, matchTags, audits, filter, sortKey, nowMs])
+
+  // Step 18: 一键展开 —— 只操作当前可见（筛选后）且有理由的项
+  const visibleIdsWithReason = useMemo(() => {
+    if (!sortedViews) return []
+    return sortedViews
+      .filter((v) => {
+        const r = audits[v.id]?.reason
+        return Boolean(r && r.length > 0)
+      })
+      .map((v) => v.id)
+  }, [sortedViews, audits])
+  const hasReason = visibleIdsWithReason.length > 0
+  const allExpanded = hasReason && visibleIdsWithReason.every((id) => expandedIds.has(id))
+
+  function handleExpandAll() {
+    setExpandedIds((prev) => nextExpandAll(visibleIdsWithReason, prev))
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -434,7 +460,10 @@ export default function App() {
           </button>
           {lastSweptAt && (
             <span className="sweep-panel__time">
-              上次巡检：{new Date(lastSweptAt).toLocaleString('zh-CN')}
+              上次巡检：
+              <time dateTime={lastSweptAt} title={formatAbsolute(lastSweptAt)}>
+                {relativeTime(lastSweptAt, nowMs)}
+              </time>
             </span>
           )}
           {sweepMode !== 'memory' && (
@@ -532,6 +561,17 @@ export default function App() {
             重置
           </button>
         </div>
+        {/* Step 18: 一键展开/折叠当前可见的理由 */}
+        <div className="beacon-board__actions">
+          <button
+            type="button"
+            className="beacon-board__expand-all"
+            disabled={!hasReason}
+            onClick={handleExpandAll}
+          >
+            {allExpanded ? '折叠全部理由' : '展开全部理由'}
+          </button>
+        </div>
         <div className="audit-panel">
           <label className="audit-panel__label" htmlFor="audit-model">
             审核模型
@@ -583,34 +623,15 @@ export default function App() {
             <p className="beacon-board__hint">当前筛选无匹配</p>
           )}
         {sortedViews?.map((view) => (
-          <article key={view.id} className="beacon-card">
-            <a className="beacon-card__title" href={view.url} target="_blank" rel="noreferrer">
-              {view.title}
-            </a>
-            {view.matchedTerms.length > 0 ? (
-              <p className="beacon-card__tags">
-                <span className="beacon-match-tag">命中：{view.matchedTerms.join('、')}</span>
-              </p>
-            ) : null}
-            {audits[view.id] ? (
-              <p
-                className={`beacon-audit${audits[view.id].degraded ? ' beacon-audit--degraded' : ''}`}
-              >
-                <span className="beacon-audit__verdict">
-                  {audits[view.id].degraded ? '未判定' : audits[view.id].isReal ? '真实' : '存疑'}
-                </span>
-                <span className="beacon-audit__reason">{audits[view.id].reason}</span>
-                <span className="beacon-audit__model">本次模型：{auditModel}</span>
-              </p>
-            ) : null}
-            <p className="beacon-card__meta">
-              <span className="beacon-card__source">{view.source}</span>
-              <span className="beacon-card__score">热度 {view.score}</span>
-              <time className="beacon-card__time" dateTime={view.publishedAt}>
-                {new Date(view.publishedAt).toLocaleString('zh-CN')}
-              </time>
-            </p>
-          </article>
+          <BeaconCard
+            key={view.id}
+            view={view}
+            audit={audits[view.id]}
+            auditModel={auditModel}
+            expanded={expandedIds.has(view.id)}
+            onToggle={(id) => setExpandedIds((prev) => toggleExpand(prev, id))}
+            nowMs={nowMs}
+          />
         ))}
       </section>
       <section className="watchterm-board">
