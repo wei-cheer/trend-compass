@@ -37,7 +37,7 @@ node scripts/collect.mjs --keyword "AI" --limit 5 | node scripts/format.mjs
 | 字段 | 含义 |
 | --- | --- |
 | `mode: 'api'` | 走本地后端快照，`audits` 有 AI 判定（`isReal` 表示这条热点是否真的与关键词相关） |
-| `mode: 'fallback'` | 未接后端，直接抓 HackerNews；`audits` 恒为空、`model` 恒为 `null`、`status` 恒为 `degraded` |
+| `mode: 'fallback'` | 未接后端，本地自抓（stzb 公告 + HackerNews，看 `sources[]`）；`audits` 恒为空、`model` 恒为 `null`、`status` 恒为 `degraded` |
 | `matches[].matchedTerms` | 该热点命中了哪些关键词 |
 | `audits[].degraded: true` | AI 调用失败，此时不要引用它的结论 |
 
@@ -63,7 +63,7 @@ node scripts/collect.mjs --keyword "AI" --limit 5 | node scripts/format.mjs
 ```markdown
 # 烽火 · 热点罗盘报告
 
-生成时间：YYYY-MM-DD HH:mm:ss
+生成时间：YYYY-MM-DD HH:mm:ss ±HH:mm（本地时间 + 时区偏移）
 数据来源：后端快照（含 AI 审核） / 本地直连 stzb 公告 + HackerNews（未接后端，无 AI 审核）
 筛选关键词：xxx
 

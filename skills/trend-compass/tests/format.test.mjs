@@ -84,3 +84,37 @@ test('Markdown 结构：标题层级与来源/热度/时间行齐全', () => {
   assert.ok(lines.some((line) => /热度：12/.test(line)), '应有热度行')
   assert.ok(lines.some((line) => /时间：/.test(line)), '应有时间行')
 })
+
+test('时间显示：输出本地时间并显式标注时区偏移，不出现裸 UTC', () => {
+  const iso = '2026-11-26T15:00:00.000Z'
+  const md = formatReport({ ...baseResult, fetchedAt: iso })
+  const line = md.split('\n').find((item) => item.startsWith('生成时间：')) ?? ''
+  const text = line.replace('生成时间：', '').trim()
+
+  assert.match(
+    text,
+    /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{2}:\d{2}$/,
+    `应带时区偏移，实际：${text}`
+  )
+
+  // 与本地时钟同一瞬间（不依赖运行机器的时区）
+  const date = new Date(iso)
+  const pad = (value) => String(value).padStart(2, '0')
+  const localPrefix =
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  assert.ok(text.startsWith(localPrefix), `应为本机本地时间，实际：${text}，期望前缀：${localPrefix}`)
+})
+
+test('日期精度的时间只显示日期，不被换算成本地 08:00', () => {
+  const md = formatReport({
+    ...baseResult,
+    beacons: [{ ...baseResult.beacons[0], source: 'stzb', publishedAt: '2026-11-24T00:00:00.000Z' }],
+    matches: [],
+    audits: [],
+  })
+
+  const timeLine = md.split('\n').find((line) => line.includes('时间：')) ?? ''
+  assert.match(md, /时间：2026-11-24$/m, `应只显示日期，实际：${timeLine}`)
+  assert.doesNotMatch(md, /2026-11-24 0[0-9]:/, '不应把日期精度换算成具体时刻')
+})

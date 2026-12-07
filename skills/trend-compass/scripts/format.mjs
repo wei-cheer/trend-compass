@@ -1,10 +1,34 @@
 #!/usr/bin/env node
 // CollectResult → Markdown 报告（纯函数，便于离线测试）
 
+// 输出本机本地时间 + 显式时区偏移（如 `2026-12-07 20:31:32 +08:00`）。
+// 不用 toISOString()：那是 UTC，北京时间会显示成 8 小时前且不带时区，读报告的人会误判。
 function formatTime(iso) {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return String(iso ?? '')
-  return date.toISOString().replace('T', ' ').slice(0, 19)
+
+  const pad = (value) => String(value).padStart(2, '0')
+
+  // 只有日期精度的数据（如 stzb 公告）统一用 UTC 零点表示，这种只显示日期。
+  // 否则会被换算成本地 08:00，让人误以为公告是早上八点发的。
+  if (
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0
+  ) {
+    return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`
+  }
+
+  const offsetMinutes = -date.getTimezoneOffset()
+  const sign = offsetMinutes >= 0 ? '+' : '-'
+  const absMinutes = Math.abs(offsetMinutes)
+  const offset = `${sign}${pad(Math.floor(absMinutes / 60))}:${pad(absMinutes % 60)}`
+
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())} ${offset}`
+  )
 }
 
 // 降级模式实际用到的自抓源 → 数据来源说明
