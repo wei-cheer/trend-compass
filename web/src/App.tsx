@@ -13,7 +13,7 @@ import BeaconCard from './BeaconCard'
 import { toggleExpand, nextExpandAll } from './beacon-expand'
 import { relativeTime, formatAbsolute } from './relative-time'
 import { mergeVariants } from './key-expand'
-import { decideAddResult } from './watchterm-save'
+import { decideAddResult, mergeAliases } from './watchterm-save'
 import AliasConflictBar from './AliasConflictBar'
 
 const PROBE_URL = 'http://localhost:3001/api/probe/status'
@@ -417,28 +417,14 @@ export default function App() {
       return
     }
 
-    // 合并：existing.aliases + 用户输入（trim+去空），去重大小写不敏感
-    const inputAliases = newAliases
-      .split(/[,，]/)
-      .map((a) => a.trim())
-      .filter(Boolean)
-
-    const seen = new Set<string>()
-    const merged: string[] = []
-    const existingAliases = existing.aliases ?? []
-    for (const a of [...existingAliases, ...inputAliases]) {
-      const key = a.toLowerCase()
-      if (!seen.has(key)) {
-        seen.add(key)
-        merged.push(a)
-      }
-    }
+    // 与渲染 aliasCount 用同一个函数，保证显示数字 = 写入数字
+    const aliases = mergeAliases(existing.aliases ?? [], newAliases)
 
     try {
       const res = await fetch(`${WATCH_TERMS_URL}/${conflictTermId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ aliases: merged }),
+        body: JSON.stringify({ aliases }),
       })
       if (!res.ok) {
         setFormError('更新别名失败')
@@ -797,9 +783,11 @@ export default function App() {
         {/* Step 20: 冲突处理条 —— 与 formError 互斥 */}
         {conflictTermId && (() => {
           const conflictTerm = terms.find((t) => t.id === conflictTermId)
+          // 与 handleUpdateAliases 里 PATCH 的 aliases 同源，保证"显示几个"就是"写入几个"
+          const merged = mergeAliases(conflictTerm?.aliases ?? [], newAliases)
           return (
             <AliasConflictBar
-              aliasCount={conflictTerm?.aliases?.length ?? 0}
+              aliasCount={merged.length}
               onConfirm={() => void handleUpdateAliases()}
               onCancel={handleCancelConflict}
             />
