@@ -1,5 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import {
+  buildViews,
+  filterViews,
+  sortViews,
+  parseCriteria,
+  buildQuery,
+  type FilterCriteria,
+  type SortKey,
+} from './beacon-filter'
 
 const PROBE_URL = 'http://localhost:3001/api/probe/status'
 const WATCH_TERMS_URL = 'http://localhost:3001/api/watch-terms'
@@ -67,6 +76,8 @@ interface BeaconAudit {
   isReal: boolean
   reason: string
   degraded: boolean
+  importance?: 'urgent' | 'high' | 'medium' | 'low'
+  relevance?: number
 }
 
 const CATEGORY_LABELS: Record<WatchCategory, string> = {
@@ -97,6 +108,40 @@ export default function App() {
   const [newAliases, setNewAliases] = useState('')
   const [newCategory, setNewCategory] = useState<WatchCategory>('official')
   const [formError, setFormError] = useState('')
+
+  // Step 17: 筛选与排序状态，从 URL 初始化
+  const initialParse =
+    typeof window !== 'undefined' ? parseCriteria(window.location.search ?? '') : parseCriteria('')
+  const [filter, setFilter] = useState<FilterCriteria>(initialParse.criteria)
+  const [sortKey, setSortKey] = useState<SortKey>(initialParse.sortKey)
+
+  // URL 写回：filter / sortKey 变化时 replaceState
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const q = buildQuery(filter, sortKey)
+    const newUrl = q || window.location.pathname
+    window.history.replaceState(null, '', newUrl)
+  }, [filter, sortKey])
+
+  // Step 17: buildViews → filterViews → sortViews
+  const sortedViews = useMemo(() => {
+    if (!beacons) return null
+    const snapshot = {
+      beacons,
+      matches: beacons.map((b) => ({
+        beaconId: b.id,
+        matchedTerms: matchTags[b.id] ?? [],
+      })),
+      audits: Object.values(audits).map((a) => ({
+        beaconId: a.beaconId,
+        importance: a.importance,
+        relevance: a.relevance,
+      })),
+    }
+    const all = buildViews(snapshot)
+    const filtered = filterViews(all, filter, Date.now())
+    return sortViews(filtered, sortKey)
+  }, [beacons, matchTags, audits, filter, sortKey])
 
   useEffect(() => {
     let cancelled = false
@@ -396,6 +441,97 @@ export default function App() {
             <span className="sweep-panel__history">历史快照：{historyCount} 条</span>
           )}
         </div>
+        {/* Step 17: 筛选排序工具栏 —— 常驻渲染（SSR 锁 className） */}
+        <div className="beacon-toolbar">
+          <div className="beacon-toolbar__sorts">
+            {(
+              [
+                ['default', '默认'],
+                ['publishedAt', '最新发布'],
+                ['score', '热度'],
+                ['importance', '重要程度'],
+                ['relevance', '相关性'],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                className={`beacon-toolbar__sort${sortKey === k ? ' beacon-toolbar__sort--active' : ''}`}
+                aria-pressed={sortKey === k}
+                onClick={() => setSortKey(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="beacon-toolbar__filters">
+            <div className="beacon-toolbar__filter--source">
+              <select
+                className="beacon-toolbar__select"
+                value={filter.source}
+                onChange={(e) => setFilter({ ...filter, source: e.target.value })}
+              >
+                <option value="">全部来源</option>
+                {beacons && [...new Set(beacons.map((b) => b.source))].map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="beacon-toolbar__filter--term">
+              <input
+                className="beacon-toolbar__select"
+                type="text"
+                placeholder="关键词"
+                value={filter.term}
+                onChange={(e) => setFilter({ ...filter, term: e.target.value })}
+              />
+            </div>
+            <div className="beacon-toolbar__filter--range">
+              <select
+                className="beacon-toolbar__select"
+                value={filter.range}
+                onChange={(e) =>
+                  setFilter({ ...filter, range: e.target.value as FilterCriteria['range'] })
+                }
+              >
+                <option value="all">全部时间</option>
+                <option value="24h">近 24 小时</option>
+                <option value="7d">近 7 天</option>
+                <option value="30d">近 30 天</option>
+              </select>
+            </div>
+            <div className="beacon-toolbar__filter--importance">
+              <select
+                className="beacon-toolbar__select"
+                value={filter.importance}
+                onChange={(e) =>
+                  setFilter({
+                    ...filter,
+                    importance: e.target.value as FilterCriteria['importance'],
+                  })
+                }
+              >
+                <option value="">全部重要性</option>
+                <option value="urgent">紧急</option>
+                <option value="high">高</option>
+                <option value="medium">中</option>
+                <option value="low">低</option>
+              </select>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="beacon-toolbar__reset"
+            onClick={() => {
+              setFilter({ source: '', term: '', range: 'all', importance: '' })
+              setSortKey('default')
+            }}
+          >
+            重置
+          </button>
+        </div>
         <div className="audit-panel">
           <label className="audit-panel__label" htmlFor="audit-model">
             审核模型
@@ -439,32 +575,39 @@ export default function App() {
         {beacons !== null && !snapshotFailed && beacons.length === 0 && (
           <p className="beacon-board__hint">暂无快照，点「立即巡检」生成一份</p>
         )}
-        {beacons?.map((beacon) => (
-          <article key={beacon.id} className="beacon-card">
-            <a className="beacon-card__title" href={beacon.url} target="_blank" rel="noreferrer">
-              {beacon.title}
+        {beacons !== null &&
+          !snapshotFailed &&
+          beacons.length > 0 &&
+          sortedViews !== null &&
+          sortedViews.length === 0 && (
+            <p className="beacon-board__hint">当前筛选无匹配</p>
+          )}
+        {sortedViews?.map((view) => (
+          <article key={view.id} className="beacon-card">
+            <a className="beacon-card__title" href={view.url} target="_blank" rel="noreferrer">
+              {view.title}
             </a>
-            {matchTags[beacon.id]?.length ? (
+            {view.matchedTerms.length > 0 ? (
               <p className="beacon-card__tags">
-                <span className="beacon-match-tag">命中：{matchTags[beacon.id].join('、')}</span>
+                <span className="beacon-match-tag">命中：{view.matchedTerms.join('、')}</span>
               </p>
             ) : null}
-            {audits[beacon.id] ? (
+            {audits[view.id] ? (
               <p
-                className={`beacon-audit${audits[beacon.id].degraded ? ' beacon-audit--degraded' : ''}`}
+                className={`beacon-audit${audits[view.id].degraded ? ' beacon-audit--degraded' : ''}`}
               >
                 <span className="beacon-audit__verdict">
-                  {audits[beacon.id].degraded ? '未判定' : audits[beacon.id].isReal ? '真实' : '存疑'}
+                  {audits[view.id].degraded ? '未判定' : audits[view.id].isReal ? '真实' : '存疑'}
                 </span>
-                <span className="beacon-audit__reason">{audits[beacon.id].reason}</span>
+                <span className="beacon-audit__reason">{audits[view.id].reason}</span>
                 <span className="beacon-audit__model">本次模型：{auditModel}</span>
               </p>
             ) : null}
             <p className="beacon-card__meta">
-              <span className="beacon-card__source">{beacon.source}</span>
-              <span className="beacon-card__score">热度 {beacon.score}</span>
-              <time className="beacon-card__time" dateTime={beacon.publishedAt}>
-                {new Date(beacon.publishedAt).toLocaleString('zh-CN')}
+              <span className="beacon-card__source">{view.source}</span>
+              <span className="beacon-card__score">热度 {view.score}</span>
+              <time className="beacon-card__time" dateTime={view.publishedAt}>
+                {new Date(view.publishedAt).toLocaleString('zh-CN')}
               </time>
             </p>
           </article>
