@@ -15,3 +15,6 @@ api/data/*.json
 .idea/
 .vscode/
 .trae/
+
+# 验收截图（本地证据，按约定不入库）
+specs/*.png
