@@ -2,6 +2,7 @@ import type { Beacon } from '../beacon/types.js'
 import type { BeaconAudit } from '../beaconaudit/types.js'
 import type { WatchTerm } from '../watchterm/types.js'
 import type { FileSweepStore, MemorySweepStore, SweepMatch, SweepMode, SweepRunner, SweepSnapshot } from './types.js'
+import { shouldKeepMatch } from './relevance.js'
 
 const MAX_AUDITS = 5
 const DEFAULT_INTERVAL_MS = 1_800_000
@@ -36,6 +37,8 @@ export function createSweepRunner(options: {
   onSnapshot?: (snapshot: SweepSnapshot) => void
   // 可选新鲜度过滤：不传时不过滤，行为与 Step 14 完全一致
   isFresh?: (publishedAt: string) => boolean
+  // 可选相关度阈值：不传时不过滤，行为与 Step 20 完全一致
+  minRelevance?: number
 }): SweepRunner {
   let running = false
   let lastSnapshot: SweepSnapshot | null = null
@@ -118,13 +121,26 @@ export function createSweepRunner(options: {
         }
       }
 
+      // Step 21: 相关度阈值 —— 只裁 matches / audits，beacons 一个不动
+      const auditByBeacon = new Map(audits.map((a) => [a.beaconId, a]))
+      const keepAll = options.minRelevance === undefined
+      const keptMatches = keepAll
+        ? matches
+        : matches.filter((m) => shouldKeepMatch(auditByBeacon.get(m.beaconId), options.minRelevance!))
+      const keptIds = new Set(keptMatches.map((m) => m.beaconId))
+      const keptAudits = keepAll
+        ? audits
+        : audits.filter((a) => keptIds.has(a.beaconId))
+      const filtered = audits.length - keptAudits.length
+
       const snapshot: SweepSnapshot = {
         sweptAt: new Date().toISOString(),
         beacons,
-        matches,
-        audits,
+        matches: keptMatches,
+        audits: keptAudits,
         model,
         status,
+        filtered,
       }
 
       if (mode === 'memory' || mode === 'both') options.memoryStore.setLatest(snapshot)

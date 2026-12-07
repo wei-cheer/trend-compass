@@ -12,6 +12,7 @@ import { flareRouter } from './modules/flare/router.js'
 import { activeFlareHub, setFlareHub } from './modules/flare/store.js'
 import { createFlareHub } from './modules/flare/hub.js'
 import { createSweepRunner, resolveSweepIntervalMs, startSweepScheduler } from './modules/sweep/runner.js'
+import { resolveMinRelevance } from './modules/sweep/relevance.js'
 import {
   activeFileStore,
   activeMemoryStore,
@@ -69,6 +70,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     onSnapshot: (snapshot) => activeFlareHub.publish(snapshot),
     isFresh: (publishedAt) =>
       isFreshPure(publishedAt, Date.now(), resolveFreshWindowMs(process.env.SWEEP_FRESH_DAYS)),
+    minRelevance: resolveMinRelevance(process.env.SWEEP_MIN_RELEVANCE),
   })
   setSweepRunner(sweepRunner)
 

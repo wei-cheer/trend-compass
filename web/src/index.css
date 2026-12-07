@@ -519,9 +519,14 @@ body {
 }
 
 .sweep-panel__time,
-.sweep-panel__history {
+.sweep-panel__history,
+.sweep-panel__filtered {
   color: var(--paper-dim);
   font-size: var(--fs-caption);
+}
+
+.sweep-panel__filtered {
+  color: var(--warn);
 }
 
 /* 模型选择区 */

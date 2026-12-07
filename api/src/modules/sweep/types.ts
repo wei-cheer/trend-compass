@@ -15,6 +15,8 @@ export interface SweepSnapshot {
   audits: BeaconAudit[]
   model: string
   status: 'ok' | 'degraded'
+  /** 本批被相关度阈值剔除的条数；不传 minRelevance 时恒为 0（老快照没有这个键） */
+  filtered?: number
 }
 
 export interface SweepRunner {

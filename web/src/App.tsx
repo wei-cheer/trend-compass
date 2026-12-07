@@ -15,6 +15,7 @@ import { relativeTime, formatAbsolute } from './relative-time'
 import { mergeVariants } from './key-expand'
 import { decideAddResult, mergeAliases } from './watchterm-save'
 import AliasConflictBar from './AliasConflictBar'
+import SweepFilteredHint from './SweepFilteredHint'
 
 const PROBE_URL = 'http://localhost:3001/api/probe/status'
 const KEY_EXPAND_URL = 'http://localhost:3001/api/key-expand'
@@ -55,6 +56,7 @@ interface SweepSnapshot {
   audits: BeaconAudit[]
   model: string
   status: 'ok' | 'degraded'
+  filtered?: number
 }
 
 interface Beacon {
@@ -106,6 +108,7 @@ export default function App() {
   const [lastSweptAt, setLastSweptAt] = useState('')
   const [historyCount, setHistoryCount] = useState(0)
   const [sweeping, setSweeping] = useState(false)
+  const [filteredCount, setFilteredCount] = useState(0)
   const [flareEvents, setFlareEvents] = useState<FlareEvent[]>([])
   const [latestFlare, setLatestFlare] = useState<FlareEvent | null>(null)
 
@@ -240,6 +243,8 @@ export default function App() {
       setAudits(auditMap)
       setAuditModel(latest.model ?? '')
       setLastSweptAt(latest.sweptAt ?? '')
+      // Step 21: 相关度滤除计数；老快照没有 filtered 字段按 0 处理
+      setFilteredCount(typeof latest.filtered === 'number' ? latest.filtered : 0)
     } catch {
       setSnapshotFailed(true)
       setBeacons([])
@@ -575,6 +580,8 @@ export default function App() {
           {sweepMode !== 'memory' && (
             <span className="sweep-panel__history">历史快照：{historyCount} 条</span>
           )}
+          {/* Step 21: 相关度滤除提示 —— 独立组件，SSR 友好 */}
+          <SweepFilteredHint filtered={filteredCount} />
         </div>
         {/* Step 17: 筛选排序工具栏 —— 常驻渲染（SSR 锁 className） */}
         <div className="beacon-toolbar">
