@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>热点罗盘 · 界面预览</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #e9e9e9;
+    font-family: "Songti SC", "Noto Serif SC", "SimSun", Georgia, serif;
+    color: #1c1c1c;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .app {
+    width: 100%;
+    max-width: 1180px;
+    height: 700px;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    box-shadow: 0 4px 24px rgba(0,0,0,.08);
+  }
+  .sidebar {
+    width: 200px;
+    flex-shrink: 0;
+    border-right: 1px solid #eee;
+    padding: 22px 14px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  .sidebar .ink {
+    position: absolute;
+    left: -40px;
+    bottom: -20px;
+    width: 300px;
+    opacity: .13;
+    pointer-events: none;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
+  .seal {
+    width: 34px; height: 34px;
+    background: #a63a2a;
+    color: #fff;
+    border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .brand-name { font-size: 16px; font-weight: 500; letter-spacing: .06em; }
+  .brand-sub { font-size: 11px; color: #888; margin-top: 2px; }
+  .nav-group { font-size: 11px; color: #aaa; letter-spacing: .12em; margin: 30px 0 8px; padding-left: 8px; position: relative; z-index: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px;
+    font-size: 14px;
+    color: #333;
+    border-radius: 6px;
+    position: relative; z-index: 1;
+  }
+  .nav-item .bar { width: 3px; height: 15px; background: transparent; border-radius: 2px; }
+  .nav-item.active { background: #f4f4f4; color: #a63a2a; }
+  .nav-item.active .bar { background: #a63a2a; }
+  .user {
+    margin-top: auto;
+    display: flex; align-items: center; gap: 9px;
+    border-top: 1px solid #eee;
+    padding-top: 14px;
+    font-size: 12px;
+    position: relative; z-index: 1;
+  }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #888; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+  }
+  .main {
+    flex: 1;
+    padding: 30px 40px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .main .ink {
+    position: absolute;
+    right: -50px;
+    bottom: -30px;
+    width: 520px;
+    opacity: .12;
+    pointer-events: none;
+  }
+  .hero { text-align: center; padding-top: 8px; position: relative; z-index: 1; }
+  .eyebrow { font-size: 11px; color: #aaa; letter-spacing: .2em; }
+  h1 { font-size: 26px; font-weight: 500; letter-spacing: .08em; margin: 10px 0 6px; }
+  .subtitle { font-size: 13px; color: #666; margin: 0; }
+  .chips { display: flex; gap: 8px; justify-content: center; margin: 22px 0 18px; position: relative; z-index: 1; }
+  .chip {
+    font-size: 12px; padding: 6px 13px;
+    border: 1px solid #e2e2e2; border-radius: 15px;
+    color: #333; background: #fff;
+  }
+  .composer {
+    border: 1px solid #d8d8d8; border-radius: 14px;
+    background: #fff;
+    padding: 16px 18px;
+    position: relative; z-index: 1;
+  }
+  .composer .placeholder { font-size: 13px; color: #aaa; }
+  .composer .row { display: flex; align-items: center; gap: 14px; margin-top: 28px; }
+  .composer .plus { font-size: 18px; color: #666; }
+  .composer .model { font-size: 14px; }
+  .composer .depth { margin-left: auto; font-size: 11px; color: #aaa; }
+  .send {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #a63a2a; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+  .suggest { margin-top: 26px; position: relative; z-index: 1; }
+  .suggest-title { font-size: 11px; color: #aaa; letter-spacing: .12em; margin-bottom: 8px; }
+  .suggest-item {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #f0f0f0;
+    padding: 10px 2px;
+    font-size: 13px; color: #333;
+    background: #fff;
+  }
+  .suggest-item .arrow { color: #a63a2a; }
+  .footnote {
+    margin-top: auto; text-align: center;
+    font-size: 11px; color: #aaa;
+    padding-top: 16px;
+    position: relative; z-index: 1;
+    background: #fff;
+  }
+  .badge {
+    position: absolute; top: 16px; right: 18px;
+    font-size: 11px; color: #a63a2a;
+    border: 1px solid #eccfcb; border-radius: 12px;
+    padding: 4px 10px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <img class="ink" src="ink-mountain.png" alt="">
+    <div class="brand">
+      <div class="seal">罗</div>
+      <div>
+        <div class="brand-name">热点罗盘</div>
+        <div class="brand-sub">三国热点 Agent</div>
+      </div>
+    </div>
+    <div class="nav-group">工作台</div>
+    <div class="nav-item active"><span class="bar"></span>对话</div>
+    <div class="nav-item"><span class="bar"></span>烽火急报</div>
+    <div class="nav-item"><span class="bar"></span>热点卡片</div>
+    <div class="nav-group">治理</div>
+    <div class="nav-item"><span class="bar"></span>关键词</div>
+    <div class="nav-item"><span class="bar"></span>信息源</div>
+    <div class="nav-item"><span class="bar"></span>巡检设置</div>
+    <div class="user">
+      <div class="avatar">威</div>
+      <div>阿威</div>
+    </div>
+  </aside>
+  <main class="main">
+    <img class="ink" src="ink-mountain.png" alt="">
+    <div class="badge">透明度 0.12 · 文字区纯白</div>
+    <div class="hero">
+      <div class="eyebrow">TREND COMPASS · AGENT</div>
+      <h1>热点罗盘，我帮你盯</h1>
+      <p class="subtitle">说一句话，它自己去抓、去筛、去研判</p>
+    </div>
+    <div class="chips">
+      <span class="chip">今日简报</span>
+      <span class="chip">盯新源</span>
+      <span class="chip">查热点</span>
+      <span class="chip">跑巡检</span>
+    </div>
+    <div class="composer">
+      <div class="placeholder">今天帮你盯些什么？试试「把官网新闻页加进来」</div>
+      <div class="row">
+        <span class="plus">＋</span>
+        <span class="model">墨</span>
+        <span class="depth">深度研判</span>
+        <span class="send">↑</span>
+      </div>
+    </div>
+    <div class="suggest">
+      <div class="suggest-title">你可以这样用</div>
+      <div class="suggest-item"><span>汇总今日各源热点做成一份简报</span><span class="arrow">↗</span></div>
+      <div class="suggest-item"><span>把官网新闻页加为信息源</span><span class="arrow">↗</span></div>
+      <div class="suggest-item"><span>最近三天有哪些高相关的真热点</span><span class="arrow">↗</span></div>
+      <div class="suggest-item"><span>跑一轮巡检，有新命中就推给我</span><span class="arrow">↗</span></div>
+    </div>
+    <div class="footnote">内容由 AI 生成，请核实重要信息</div>
+  </main>
+</div>
+</body>
+</html>
