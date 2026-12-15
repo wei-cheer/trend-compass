@@ -63,7 +63,7 @@ export interface SourceConfig {
   sourceName?: string     // 写进 Beacon.source 的值，缺省用 id
   // html-list 专用：列表页解析
   itemSelector?: string   // CSS 选择器，如 'li.item'（见 §5 选择器子集）
-  titleAttr?: string      // 标题从哪个属性取，如 'title'；不填则取元素 textContent
+  titleAttr?: string      // 标题从哪个属性取，如 'title'；不填或该条缺此属性时退化取 `<a>` 的 textContent
   urlAttr?: string        // 链接从哪个属性取，默认 'href'
   datePattern?: string    // 从 url 或 text 里提日期的正则（含一个捕获组）
   dateSource?: 'url' | 'text' | 'none'  // 默认 'none' → 用抓取时刻
@@ -76,9 +76,9 @@ export interface SourceConfig {
 
 1. **hackernews**：kind `json-api`，url `https://hacker-news.firebaseio.com/v0/newstories.json` + 详情……（注意：HN 现实现是「列表 id → 逐条取详情」，不是单次 JSON 数组。**如果配置格式表达不了这个两阶段抓取，就如实说明并跳过 HN 迁移，只迁两个 html 源**，不要硬凑。见 §6 验收判定。）
 2. **stzb-notice**：kind `html-list`，url `https://stzb.163.com/notice/index.html`，encoding `gbk`，itemSelector `li.item`，titleAttr `title`，dateSource `url`，datePattern `m(\\d{8})`，idPrefix `stzb-`，sourceName `stzb`。
-3. **stzb-news**：kind `html-list`，url `https://stzb.163.com/news/index.html`，其余同 stzb-notice，id 与 sourceName 用 news 区分。
+3. **stzb-news**：kind `html-list`，url `https://stzb.163.com/news/index.html`，其余同 stzb-notice，idPrefix `stzb-news-`、sourceName `news`（两页文章都挂在 `stbj.163.com/timeline/`，共用 `stzb-` 前缀会让同一篇文章在两个源里生成相同 id，必须带 `news` 区分）。
 
-> **重要**：默认配置必须让两个 html 源抓出与现有 `sources/stzb.ts` **完全一致**的标题集合与日期（现有实现抓公告页得到 10 条，标题停在「12月09日例行更新预告」）；新闻页应抓到含「12-14 冬日庆典系列预告」「12-15 鉴宝主题服预告」的 10 条。这是本步最硬的验收点。
+> **重要**：默认配置必须让两个 html 源抓出的结果与现有 `sources/stzb.ts` **逐条一致**（id / title / url / publishedAt 四项全等）；比对方式是「同一份实时页面 HTML 同时喂给 `parseNoticeHtml` 与 `createGenericSource`」，而不是写死条数或写死某天的标题（页面滚动后那种快照式标准必然过期）。验收时另确认：stzb-news 能抓到页面当日最新头条（验收时为 12-15「鉴宝主题服预告」两条、12-14「冬日庆典系列活动预告」三条）。这是本步最硬的验收点。
 
 ---
 
@@ -137,7 +137,7 @@ export function judgeProbeResult(config: SourceConfig, beacons: Beacon[]): Probe
 
 1. 用 `itemSelector` 编译出匹配开标签的正则，配对取到每个元素的完整块（处理嵌套同标签：简单计数即可，或限定块内不出现同名开标签）。
 2. 块内找第一个 `<a>`：`href` 取 `urlAttr`（默认 href），协议相对 `//` 补 `https:`，相对路径补源站域名。
-3. `title`：有 `titleAttr` 就取该属性并解码 HTML 实体（`&amp;` `&quot;` `&#39;` `&lt;` `&gt;`），否则取 `<a>` 的 textContent 去标签。
+3. `title`：配置了 `titleAttr` 就取该属性并解码 HTML 实体（`&amp;` `&quot;` `&#39;` `&lt;` `&gt;`）；该条缺这个属性（或未配置 `titleAttr`）时退化为取 `<a>` 的 textContent 去标签。
 4. 日期：`dateSource === 'url'` 从 url 里跑 `datePattern`；`=== 'text'` 从块的 textContent 跑；捕获到 `YYYYMMDD` 或 `YYYY-MM-DD` 转成 ISO；`=== 'none'` 或缺捕获 → 用抓取时刻 `new Date().toISOString()`。
 5. id：`idPrefix` + 从 url 提取的稳定片段（复用现有 `extractStzbId` 的思路：timeline 的 `m(...)` 串 / notice 路径的文件名 / 兜底 url 去非字母数字）。
 6. 最多取 `maxItems`（默认 10）条。
@@ -216,7 +216,7 @@ export function judgeProbeResult(config: SourceConfig, beacons: Beacon[]): Probe
 ## 8. 交付回报格式（绿阶段完成后贴这些）
 
 1. api / web / skill 三端 `npm test` 的 pass/fail 数字（api 应为 145+25=170 全绿）。
-2. 新增 5 个测试文件的用例名清单（25 条）。
+2. 新增 4 个测试文件的用例名清单（25 条）。
 3. `source-config.ts` 与 `generic-source.ts` 的完整源码。
 4. 用真实默认配置跑 `createGenericSource(stzb-notice)` 的 `collect()` 结果（贴前 3 条标题 + 条数），以及 stzb-news 的结果（确认含 12-14 / 12-15 标题）。
 5. `api/data/sources.json` 的首次生成内容（确认已被 gitignore）。
@@ -234,3 +234,18 @@ export function judgeProbeResult(config: SourceConfig, beacons: Beacon[]): Probe
 - 确认 `api/data/sources.json` 不会进 git。
 
 验收通过才放行 Step 25（AI 配置生成 + 网页交互面板）。
+
+---
+
+## 10. 绿阶段验收记录（2026-12-15，已放行）
+
+验收结果：api `170/170` 全绿，`tsc --noEmit` 通过；`git status` 确认 `registry.ts`、`sources/*.ts` 未改；`git check-ignore` 确认 `api/data/sources.json` 不进 git。真抓对照由验收人亲手复跑：同一份公告页 HTML 喂给 `parseNoticeHtml` 与 `createGenericSource(stzb-notice)`，10 条 id/title/url/publishedAt/source/score 逐条 SAME；stzb-news 真抓 10 条，含 12-15 鉴宝主题服两条、12-14 冬日庆典三条。
+
+对绿阶段披露问题的裁决：
+
+1. `stzb-news` 用 `idPrefix: 'stzb-news-'`（非字面 `stzb-`）：**保留**。两页文章同在 `stbj.163.com/timeline/`，id 撞车会导致两个源产出同一 Beacon.id。
+2. 原 §2「公告 10 条、停在 12 月 09 日」快照标准作废：已改为「与手写源同时抓取逐条一致」。
+3. 新闻页 2 条旧格式链接（`/news/YYYY/MM/DD/....html`，URL 里没有 `m<日期>`）`datePattern` 捕获不到，日期落到抓取时刻、id 落到兜底串：**暂不扩格式**，记为已知限制（id 仍稳定）。接线到默认巡检前（Step 25）再决定是否给 `datePattern` 加第二条路径日期规则。
+4. `validateSourceConfig` 从严（`name` 非空、`enabled` 必须 boolean、`maxItems`/`timeoutMs` 给出时为正数、`encoding`/`dateSource` 限枚举）：**保留**；Step 25 的 AI 生成器必须显式产出 `name`、`enabled`，不得依赖默认补齐。
+5. §5 标题规则措辞：已改为「配置了 `titleAttr` 取属性，缺该属性时退化取 textContent」。
+6. 相对路径 href 只补源站 origin（未按源站路径解析）：已知限制，当前两个默认源不涉及；Step 25 接入任意站点时需留意。

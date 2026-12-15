@@ -112,6 +112,7 @@ export interface AgentStep {
 **`add_source`**
 - 入参：`{ url: string, hint?: string }`
 - 行为：调 `config-generator` 抓页面 + AI 生成配置 → 用生成的配置真抓一次 → 丢给 Step 24 的 `judgeProbeResult()` → `ok` 才写入 source-store，否则返回失败原因（**不写配置**）
+- 约束（Step 24 验收裁决带入）：① 生成的配置必须显式含 `name`、`enabled: true`（`validateSourceConfig` 从严，不补默认值）；② 写入前检查 `id` 在现有配置中唯一，重复直接返回失败原因；③ Step 24 的 `loadSourceConfigs()` 不做校验，非法配置只能靠 `add_source` 闸门拦住。
 - 返回：`{ saved: boolean, config?: SourceConfig, sample?: Beacon[], reasons?: string[] }`
 
 **`run_sweep`**
