@@ -4,15 +4,16 @@
 > 性质：**重构，不是新功能**。逻辑一行不改，只换存放位置。
 > 验收标准：**web 120 条测试全程保持全绿**；api 145 / skill 40 不碰、不碰即不受影响。
 > 前置：`specs/项目需求分析-解耦与演进.md` P0（**拆法以本份为准，见 §6**）。
-> 版本：v2.3（v2.2 再补三处：① 标注 `matchTags` 是 spread 的唯一已知多余键；② §9 补 effect 数基线；③ §8.6 / §9 批 6 写明 hook 调用重排是预期接线。拆法、批序、硬边界均不变。）<br>v2.2：顶部进度锚点 + 声明 §8 行号失效改按符号名定位；§8.5.6 `useWatchTerms` 返回清单改白名单。<br>v2.1：附加 `--noUnusedLocals` 闸门、批 4→5 过渡形态说明、批 2 props 预核结论、真机验证前置条件，并修正 §8.5.4 返回值清单遗漏。
+> 版本：v2.4（**结项版**：6 批全部完成并验收；订正 4 处实测偏差 + 升级 `matchTags` 例外为「已确认」。拆法、批序、硬边界均不变。）<br>v2.3：标注 `matchTags` 是 spread 的唯一已知多余键；§9 补 effect 数基线；§8.6 / §9 批 6 写明 hook 调用重排是预期接线。<br>v2.2：顶部进度锚点 + 声明 §8 行号失效改按符号名定位；§8.5.6 `useWatchTerms` 返回清单改白名单。<br>v2.1：附加 `--noUnusedLocals` 闸门、批 4→5 过渡形态说明、批 2 props 预核结论、真机验证前置条件，并修正 §8.5.4 返回值清单遗漏。
 
 ---
 
 > **📍 进度锚点（2026-12-15 更新，执行前必读）**
 >
-> **已完成：批 1（`types.ts` / `constants.ts`）、批 2（4 个视图组件）、批 3（3 个 hook）、批 4（`useSweepSnapshot`）。下一批：批 5（`useBeaconViews`）。**
-> 批 4 后实测基线：`App.tsx` 350 行 / 13 state / 2 useEffect；`tsc --noEmit` exit 0；`--noUnusedLocals` 仍只有 `SweepFilteredHint.tsx` 一条既有 TS6133；后端在跑时 web 120/120。
-> 历史基线：批 1 后 789 行 → 批 2 后 500 行 → 批 3 后 441 行 / 25 state / 3 useEffect → 批 4 后 350 行 / 13 state / 2 useEffect → 批 5 预期 9 state / 1 useEffect → 批 6 预期 0 state / 0 useEffect。
+> **✅ 全部完成：批 1~6 均已实现并逐批验收通过（2026-12-15）。`App.tsx` 849 → 35 行，state / useEffect / useMemo / apiFetch 全部归零。**
+> 最终实测基线：web 120/120（后端 3001 在跑）、api 145/145（未触碰）；`tsc --noEmit` exit 0；`--noUnusedLocals` 仍只有 `SweepFilteredHint.tsx` 一条既有 TS6133。真机 10 条路径已走完（见 §11），测试数据已清理。
+> 收敛过程：批 1 后 789 行 → 批 2 后 500 行 → 批 3 后 441 行 / 25 state / 3 useEffect → 批 4 后 350 行 / 13 state / 2 useEffect → 批 5 后 298 行 / 9 state / 1 useEffect → 批 6 后 **35 行 / 0 state / 0 useEffect**。
+> **v2.4 订正**：原 §9 写「批 2 约 470 行」实测 500 行、「批 6 预期 ~45 行」实测 35 行——均为早期估算，不影响行为；下文相应位置已改。
 >
 > **§8 全文的行号均已失效，禁止按比例推算。** 原因是三段非等比偏移：批 1 抽走类型和常量（约 −60 行）、批 2 整段 JSX 换成组件引用（不是行位移，是内容替换）、批 3 抽走 3 个 hook（约 −59 行）。实测例：§8.5.4 写 `loadSweep(211-254)`，当前文件 211 行已是 `runSweep`。
 >
@@ -308,6 +309,7 @@ props:
   数据（来自 useSweepSnapshot）
     beacons: Beacon[] | null
     snapshotFailed: boolean
+    matchTags: Record<string, string[]>     ← ★ v2.4 补：spread 多传的唯一多余键，BeaconBoardProps 里无此键、组件不解构（见 §8.6 例外说明）
     audits: Record<string, BeaconAudit>     ← 必须 Record，不许换数组
     auditModel: string
     sweepMode: SweepMode
@@ -538,7 +540,7 @@ export default function App() {
 - **v2.3：上面 6 个 hook 的调用顺序是批 6 的预期接线，不是笔误。** 当前（批 4 后）顺序为 `useProbe → useFlare → useAdminToken → useSweepSnapshot`；目标顺序为 `useProbe → useSweepSnapshot → useBeaconViews → useFlare → useWatchTerms → useAdminToken`。批 5 接入 `useBeaconViews` 后顺序会变成 `useProbe → useFlare → useAdminToken → useSweepSnapshot → useBeaconViews`，批 6 再一次性重排到目标形态。**批 6 diff 里那一大段 hook 调用移动是预期内的，不许当成擅自重排退回**；但要确认 `useBeaconViews(sweep.beacons, sweep.matchTags, sweep.audits)` 的三个入参在移动后仍正确指向 `sweep`。React hook 顺序在同一组件内稳定即可，跨批重排不影响行为。
 - `<FlareAlert latestFlare={...} flareEvents={...} />` 显式展开，不用 `{...flare}`——`useFlare` 的返回值形状与组件 props 不要求一致，显式写更能暴露漏传。
 - `BeaconBoard` / `WatchTermBoard` 的 props 多，允许用 spread；但**一旦某批 diff 里出现 spread 顺序变化，就算改行为**（后展开者覆盖前者）。**spread 成立的前提是 hook 返回键与组件 props 键对齐**——§8.5.4 / §8.5.6 的白名单就是为此而列。批 4 / 批 6 交付时必须逐项核对：返回键里不许出现 `loadSweep` / `loadTerms` 这类内部函数，也不许漏 props。
-- **v2.3 唯一已知例外：`matchTags` 会随 `{...sweep}` 多传给 `BeaconBoard`。** 它必须留在 `useSweepSnapshot` 的返回里，因为批 5 的 `useBeaconViews(beacons, matchTags, audits)` 要拿它当入参；但 `BeaconBoardProps` 的 29 个键里没有它。组件不解构该键、运行时无害，TS 对 spread 的多余键不做 excess-property 检查。**不许为此改成 29 行显式传参**——那会把批 4 / 批 5 的 diff 撑大，与「纯搬运」冲突。已核验：`useBeaconViews` 返回的 11 键全部落在 `BeaconBoardProps` 里，除 `matchTags` 外无第二个多余键，且 sweep / views 返回键无重名，`{...sweep} {...views}` 不存在覆盖。
+- **v2.4 已确认例外：`matchTags` 随 `{...sweep}` 多传给 `BeaconBoard`，不报错、不产生行为差异。** 它必须留在 `useSweepSnapshot` 的返回里，因为批 5 的 `useBeaconViews(beacons, matchTags, audits)` 要拿它当入参；但 `BeaconBoardProps` 的 29 个键里没有它。组件不解构该键、运行时无害，TS 对 spread 的多余键不做 excess-property 检查。**批 6 落地后已实测：闸门 1（`tsc --noEmit`）exit 0，证明该例外成立**；不许为此改成 29 行显式传参——那会把批 4 / 批 5 的 diff 撑大，与「纯搬运」冲突。已核验：`useBeaconViews` 返回的 11 键全部落在 `BeaconBoardProps` 里，除 `matchTags` 外无第二个多余键，且 sweep / views 返回键无重名，`{...sweep} {...views}` 不存在覆盖。
 - App 里**不许**写 `window.prompt`。
 - v2.1 已核验：`useSweepSnapshot` 与 `useBeaconViews` 的返回键无重名（含 `setCustomModel`），`{...sweep} {...views}` 当前不存在覆盖；`loadSweep` 不导出，也不会漏进 props。v2.2 追加：`useWatchTerms` 同样按白名单导出，`loadTerms` 不进 spread。
 
@@ -610,7 +612,7 @@ watchterm-board / watchterm-form / watchterm-form__aliases / watchterm-form__exp
 - **本批 App 的 state / 函数 / useEffect 一行不动**，`loadSweep` 等全部原地留着。
 - 本批的真正目的：**把 §8.4 的 props 清单用代码验证一遍**。如果发现某个 prop 传不下去（例如忘了 `beacons`），说明文档清单有漏，**停下来报告，不要自己改逻辑绕过**。
 - 易丢点：4 个内联 setter（`setFilter` / `setSortKey` / `setCustomModel` / `setExpandedIds`）和 3 个表单 setter（`setNewText` / `setNewAliases` / `setNewCategory`）；`formatAbsolute` / `SweepMode` / `FilterCriteria['range']` / `FilterCriteria['importance']` 的 import；`probe-card--${probe}` 的模板字符串。
-- 预期行数：App 849 → 约 470。
+- 预期行数：App 849 → 约 470。**（v2.4 订正：实测批 2 后为 500 行，估算是早期值，不影响行为。）**
 - **v2.1 预核结论**：§8.4 的 props 清单已对照源码逐项核验，**无漏项**（beacons 供 628 行 source 下拉、audits 保持 Record、7 个内联 setter、805 行 IIFE 所需的 terms/newAliases 都在）。唯一提醒：`visibleIdsWithReason` **不进 props**——它只被 `handleExpandAll` 的闭包使用，别多传。
 
 ### 批 3 — useProbe + useFlare + useAdminToken
@@ -639,7 +641,7 @@ watchterm-board / watchterm-form / watchterm-form__aliases / watchterm-form__exp
 ### 批 6 — useWatchTerms
 
 - 新增 `src/state/useWatchTerms.ts`：9 个 state + 7 个函数 + 1 个 useEffect。
-- App.tsx 收到 **<60 行**（预期 ~45 行），state 0 / useEffect 0，且不再出现任何 `useState` / `useEffect` / `useMemo` / `apiFetch`。
+- App.tsx 收到 **<60 行**（v2.4 订正：实测 **35 行**，早期估算 ~45），state 0 / useEffect 0，且不再出现任何 `useState` / `useEffect` / `useMemo` / `apiFetch`。
 - 易丢点：`decideAddResult` 的 switch 三支；`handleUpdateAliases` 的 `terms.find` 兜底；`handleToggle` / `handleRemove` **不许**新加 try/catch；`handleExpand` 的 `degraded` 分支与 `finally`。
 - **v2.3 预期重排**：本批要把 6 个 hook 调用一次性排成 §8.6 的目标顺序，`useBeaconViews` 从末位提到 `useSweepSnapshot` 之后。这段移动是接线不是改行为，diff 里会很明显——review 时只核三件事：① 6 个 hook 都在、无重复；② `useBeaconViews(sweep.beacons, sweep.matchTags, sweep.audits)` 入参仍对；③ `{...sweep} {...views} {...terms}` 的展开顺序未变。其余移动不算偏差。
 
