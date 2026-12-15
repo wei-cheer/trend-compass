@@ -9,110 +9,51 @@ import {
   type FilterCriteria,
   type SortKey,
 } from './beacon-filter'
-import BeaconCard from './BeaconCard'
-import { toggleExpand, nextExpandAll } from './beacon-expand'
-import { relativeTime, formatAbsolute } from './relative-time'
+import { nextExpandAll } from './beacon-expand'
 import { mergeVariants } from './key-expand'
 import { decideAddResult, mergeAliases } from './watchterm-save'
-import AliasConflictBar from './AliasConflictBar'
-import SweepFilteredHint from './SweepFilteredHint'
 import {
-  PROBE_URL,
   KEY_EXPAND_URL,
   WATCH_TERMS_URL,
-  SWEEP_URL,
-  FLARE_URL,
 } from './api-config'
-import { apiFetch, getAdminToken, setAdminToken } from './api-token'
-
-const CUSTOM_MODEL = '__custom__'
-const MODEL_PRESETS = [
-  { value: 'Qwen/Qwen2.5-7B-Instruct', label: 'Qwen2.5-7B（免费）' },
-  { value: 'deepseek-ai/DeepSeek-V3', label: 'DeepSeek-V3' },
-  { value: 'zai-org/GLM-4.6', label: 'GLM-4.6（免费）' },
-]
-
-type FlareFrame =
-  | { type: 'ready' }
-  | { type: 'recent'; events: FlareEvent[] }
-  | { type: 'flare'; event: FlareEvent }
-
-interface FlareEvent {
-  at: string
-  sweptAt: string
-  beaconId: string
-  title: string
-  url: string
-  matchedTerms: string[]
-  verdict: { isReal: boolean; reason: string; degraded: boolean } | null
-}
-
-type ProbeState = 'loading' | 'online' | 'unreachable'
-
-type SweepMode = 'memory' | 'file' | 'both'
-
-interface SweepSnapshot {
-  sweptAt: string
-  beacons: Beacon[]
-  matches: Array<{ beaconId: string; matchedTerms: string[] }>
-  audits: BeaconAudit[]
-  model: string
-  status: 'ok' | 'degraded'
-  filtered?: number
-}
-
-interface Beacon {
-  id: string
-  title: string
-  url: string
-  source: string
-  score: number
-  publishedAt: string
-}
-
-type WatchCategory = 'official' | 'other-game' | 'outside'
-
-interface WatchTerm {
-  id: string
-  text: string
-  category: WatchCategory
-  isActive: boolean
-  createdAt: string
-  aliases?: string[]
-}
-
-interface BeaconAudit {
-  beaconId: string
-  matchedTerms: string[]
-  isReal: boolean
-  reason: string
-  degraded: boolean
-  importance?: 'urgent' | 'high' | 'medium' | 'low'
-  relevance?: number
-}
-
-const CATEGORY_LABELS: Record<WatchCategory, string> = {
-  official: '官方更新',
-  'other-game': '其他游戏',
-  outside: '圈外热点',
-}
+import { apiFetch } from './api-token'
+import type {
+  WatchCategory,
+  WatchTerm,
+} from './types'
+import { useProbe } from './state/useProbe'
+import { useSweepSnapshot } from './state/useSweepSnapshot'
+import { useFlare } from './state/useFlare'
+import { useAdminToken } from './state/useAdminToken'
+import FlareAlert from './components/FlareAlert'
+import ProbeCard from './components/ProbeCard'
+import BeaconBoard from './components/BeaconBoard'
+import WatchTermBoard from './components/WatchTermBoard'
 
 export default function App() {
-  const [probe, setProbe] = useState<ProbeState>('loading')
-  const [beacons, setBeacons] = useState<Beacon[] | null>(null)
-  const [snapshotFailed, setSnapshotFailed] = useState(false)
-  const [matchTags, setMatchTags] = useState<Record<string, string[]>>({})
-  const [audits, setAudits] = useState<Record<string, BeaconAudit>>({})
-  const [auditModel, setAuditModel] = useState('')
-  const [selectedModel, setSelectedModel] = useState(MODEL_PRESETS[0].value)
-  const [customModel, setCustomModel] = useState('')
-  const [sweepMode, setSweepMode] = useState<SweepMode>('memory')
-  const [lastSweptAt, setLastSweptAt] = useState('')
-  const [historyCount, setHistoryCount] = useState(0)
-  const [sweeping, setSweeping] = useState(false)
-  const [filteredCount, setFilteredCount] = useState(0)
-  const [flareEvents, setFlareEvents] = useState<FlareEvent[]>([])
-  const [latestFlare, setLatestFlare] = useState<FlareEvent | null>(null)
+  const { probe } = useProbe()
+  const { latestFlare, flareEvents } = useFlare()
+  const { handleAdminToken } = useAdminToken()
+
+  const {
+    beacons,
+    snapshotFailed,
+    matchTags,
+    audits,
+    auditModel,
+    sweepMode,
+    lastSweptAt,
+    historyCount,
+    sweeping,
+    filteredCount,
+    selectedModel,
+    customModel,
+    setCustomModel,
+    runSweep,
+    handleModeChange,
+    currentModelArg,
+    handleModelChange,
+  } = useSweepSnapshot()
 
   const [terms, setTerms] = useState<WatchTerm[]>([])
   const [termsFailed, setTermsFailed] = useState(false)
@@ -183,151 +124,6 @@ export default function App() {
 
   function handleExpandAll() {
     setExpandedIds((prev) => nextExpandAll(visibleIdsWithReason, prev))
-  }
-
-  useEffect(() => {
-    let cancelled = false
-
-    apiFetch(PROBE_URL)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      })
-      .then((data: { state?: string }) => {
-        if (cancelled) return
-        setProbe(data.state === 'online' ? 'online' : 'unreachable')
-      })
-      .catch(() => {
-        if (cancelled) return
-        setProbe('unreachable')
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  // 单一数据源：只读巡检快照（抓取/匹配/审核由后端定时跑好）
-  async function loadSweep() {
-    try {
-      const res = await apiFetch(`${SWEEP_URL}/latest`)
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = (await res.json()) as {
-        mode?: SweepMode
-        latest?: SweepSnapshot | null
-        history?: SweepSnapshot[]
-      }
-
-      setSweepMode(data.mode ?? 'memory')
-      setHistoryCount(Array.isArray(data.history) ? data.history.length : 0)
-      setSnapshotFailed(false)
-
-      const latest = data.latest ?? null
-      if (!latest) {
-        setBeacons([])
-        setMatchTags({})
-        setAudits({})
-        setAuditModel('')
-        setLastSweptAt('')
-        return
-      }
-
-      setBeacons(Array.isArray(latest.beacons) ? latest.beacons : [])
-
-      const tags: Record<string, string[]> = {}
-      for (const match of latest.matches ?? []) {
-        if (match.matchedTerms.length > 0) tags[match.beaconId] = match.matchedTerms
-      }
-      setMatchTags(tags)
-
-      const auditMap: Record<string, BeaconAudit> = {}
-      for (const audit of latest.audits ?? []) auditMap[audit.beaconId] = audit
-      setAudits(auditMap)
-      setAuditModel(latest.model ?? '')
-      setLastSweptAt(latest.sweptAt ?? '')
-      // Step 21: 相关度滤除计数；老快照没有 filtered 字段按 0 处理
-      setFilteredCount(typeof latest.filtered === 'number' ? latest.filtered : 0)
-    } catch {
-      setSnapshotFailed(true)
-      setBeacons([])
-    }
-  }
-
-  useEffect(() => {
-    void loadSweep()
-  }, [])
-
-  // 站内实时急报：SSE 长连接，组件卸载时关闭
-  useEffect(() => {
-    const source = new EventSource(`${FLARE_URL}/stream`)
-
-    source.onmessage = (raw) => {
-      let frame: FlareFrame
-      try {
-        frame = JSON.parse(raw.data) as FlareFrame
-      } catch {
-        return
-      }
-
-      if (frame.type === 'recent') {
-        setFlareEvents(frame.events)
-        // 刷新页面后仍有最近一条急报可看
-        if (frame.events.length > 0) setLatestFlare(frame.events[0])
-        return
-      }
-
-      if (frame.type === 'flare') {
-        setLatestFlare(frame.event)
-        setFlareEvents((prev) => [frame.event, ...prev].slice(0, 10))
-      }
-    }
-
-    return () => {
-      source.close()
-    }
-  }, [])
-
-  // 手动巡检 / 换模型重巡：跑完统一回读快照；409 表示正在跑，静默
-  async function runSweep(model?: string) {
-    setSweeping(true)
-    try {
-      const res = await apiFetch(`${SWEEP_URL}/run`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(model ? { model } : {}),
-      })
-      if (res.status !== 409 && !res.ok) throw new Error(`HTTP ${res.status}`)
-    } catch {
-      // 失败静默，保留上一份快照
-    } finally {
-      setSweeping(false)
-      await loadSweep()
-    }
-  }
-
-  // 热切换存储模式：切换后按新模式回读
-  async function handleModeChange(mode: SweepMode) {
-    setSweepMode(mode)
-    try {
-      const res = await apiFetch(`${SWEEP_URL}/settings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode }),
-      })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    } catch {
-      // 失败静默
-    }
-    await loadSweep()
-  }
-
-  function currentModelArg(): string | undefined {
-    return selectedModel === CUSTOM_MODEL ? customModel.trim() || undefined : selectedModel
-  }
-
-  function handleModelChange(value: string) {
-    setSelectedModel(value)
-    if (value !== CUSTOM_MODEL) void runSweep(value)
   }
 
   async function loadTerms() {
@@ -489,12 +285,6 @@ export default function App() {
     }
   }
 
-  function handleAdminToken() {
-    const current = getAdminToken()
-    const next = window.prompt('设置访问口令（留空表示不发送）', current)
-    if (next !== null) setAdminToken(next.trim())
-  }
-
   return (
     <main className="compass">
       <header className="compass__header">
@@ -504,346 +294,57 @@ export default function App() {
           访问口令
         </button>
       </header>
-      <section className="flare-alert">
-        <h2 className="flare-alert__title">烽火急报</h2>
-        {latestFlare ? (
-          <div className="flare-alert__latest">
-            <a className="flare-alert__link" href={latestFlare.url} target="_blank" rel="noreferrer">
-              {latestFlare.title}
-            </a>
-            <p className="flare-alert__terms">命中：{latestFlare.matchedTerms.join('、')}</p>
-            {latestFlare.verdict && (
-              <p
-                className={
-                  latestFlare.verdict.degraded || !latestFlare.verdict.isReal
-                    ? 'flare-alert__verdict flare-alert__verdict--warn'
-                    : 'flare-alert__verdict'
-                }
-              >
-                {latestFlare.verdict.degraded
-                  ? 'AI 未判定'
-                  : latestFlare.verdict.isReal
-                    ? '真实'
-                    : '存疑'}
-                ：{latestFlare.verdict.reason}
-              </p>
-            )}
-          </div>
-        ) : (
-          <p className="flare-alert__empty">暂无急报，巡检发现新命中会立刻出现在这里</p>
-        )}
-        {flareEvents.length > 1 && (
-          <ul className="flare-alert__list">
-            {flareEvents.slice(1).map((event) => (
-              <li className="flare-alert__item" key={`${event.beaconId}-${event.at}`}>
-                <time className="flare-alert__time">
-                  {new Date(event.at).toLocaleTimeString('zh-CN')}
-                </time>
-                <a href={event.url} target="_blank" rel="noreferrer">
-                  {event.title}
-                </a>
-                <span className="flare-alert__item-terms">{event.matchedTerms.join('、')}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className={`probe-card probe-card--${probe}`}>
-        <span className="probe-card__dot" aria-hidden="true" />
-        <p>
-          {probe === 'loading' && '探针状态：加载中'}
-          {probe === 'online' && '探针状态：online'}
-          {probe === 'unreachable' && '探针不可达'}
-        </p>
-      </section>
-      <section className="beacon-board">
-        <h2 className="beacon-board__title">烽火 · 热点列表</h2>
-        <div className="sweep-panel">
-          <label className="sweep-panel__label" htmlFor="sweep-mode">
-            巡检存储
-          </label>
-          <select
-            id="sweep-mode"
-            className="sweep-panel__select"
-            value={sweepMode}
-            onChange={(event) => void handleModeChange(event.target.value as SweepMode)}
-          >
-            <option value="memory">仅内存</option>
-            <option value="file">仅文件</option>
-            <option value="both">双开</option>
-          </select>
-          <button
-            className="sweep-panel__button"
-            type="button"
-            disabled={sweeping}
-            onClick={() => void runSweep(currentModelArg())}
-          >
-            {sweeping ? '巡检中…' : '立即巡检'}
-          </button>
-          {lastSweptAt && (
-            <span className="sweep-panel__time">
-              上次巡检：
-              <time dateTime={lastSweptAt} title={formatAbsolute(lastSweptAt)}>
-                {relativeTime(lastSweptAt, nowMs)}
-              </time>
-            </span>
-          )}
-          {sweepMode !== 'memory' && (
-            <span className="sweep-panel__history">历史快照：{historyCount} 条</span>
-          )}
-          {/* Step 21: 相关度滤除提示 —— 独立组件，SSR 友好 */}
-          <SweepFilteredHint filtered={filteredCount} />
-        </div>
-        {/* Step 17: 筛选排序工具栏 —— 常驻渲染（SSR 锁 className） */}
-        <div className="beacon-toolbar">
-          <div className="beacon-toolbar__sorts">
-            {(
-              [
-                ['default', '默认'],
-                ['publishedAt', '最新发布'],
-                ['score', '热度'],
-                ['importance', '重要程度'],
-                ['relevance', '相关性'],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                className={`beacon-toolbar__sort${sortKey === k ? ' beacon-toolbar__sort--active' : ''}`}
-                aria-pressed={sortKey === k}
-                onClick={() => setSortKey(k)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="beacon-toolbar__filters">
-            <div className="beacon-toolbar__filter--source">
-              <select
-                className="beacon-toolbar__select"
-                value={filter.source}
-                onChange={(e) => setFilter({ ...filter, source: e.target.value })}
-              >
-                <option value="">全部来源</option>
-                {beacons && [...new Set(beacons.map((b) => b.source))].map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="beacon-toolbar__filter--term">
-              <input
-                className="beacon-toolbar__select"
-                type="text"
-                placeholder="关键词"
-                value={filter.term}
-                onChange={(e) => setFilter({ ...filter, term: e.target.value })}
-              />
-            </div>
-            <div className="beacon-toolbar__filter--range">
-              <select
-                className="beacon-toolbar__select"
-                value={filter.range}
-                onChange={(e) =>
-                  setFilter({ ...filter, range: e.target.value as FilterCriteria['range'] })
-                }
-              >
-                <option value="all">全部时间</option>
-                <option value="24h">近 24 小时</option>
-                <option value="7d">近 7 天</option>
-                <option value="30d">近 30 天</option>
-              </select>
-            </div>
-            <div className="beacon-toolbar__filter--importance">
-              <select
-                className="beacon-toolbar__select"
-                value={filter.importance}
-                onChange={(e) =>
-                  setFilter({
-                    ...filter,
-                    importance: e.target.value as FilterCriteria['importance'],
-                  })
-                }
-              >
-                <option value="">全部重要性</option>
-                <option value="urgent">紧急</option>
-                <option value="high">高</option>
-                <option value="medium">中</option>
-                <option value="low">低</option>
-              </select>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="beacon-toolbar__reset"
-            onClick={() => {
-              setFilter({ source: '', term: '', range: 'all', importance: '' })
-              setSortKey('default')
-            }}
-          >
-            重置
-          </button>
-        </div>
-        {/* Step 18: 一键展开/折叠当前可见的理由 */}
-        <div className="beacon-board__actions">
-          <button
-            type="button"
-            className="beacon-board__expand-all"
-            disabled={!hasReason}
-            onClick={handleExpandAll}
-          >
-            {allExpanded ? '折叠全部理由' : '展开全部理由'}
-          </button>
-        </div>
-        <div className="audit-panel">
-          <label className="audit-panel__label" htmlFor="audit-model">
-            审核模型
-          </label>
-          <select
-            id="audit-model"
-            className="audit-panel__select"
-            value={selectedModel}
-            onChange={(event) => handleModelChange(event.target.value)}
-          >
-            {MODEL_PRESETS.map((preset) => (
-              <option key={preset.value} value={preset.value}>
-                {preset.label}
-              </option>
-            ))}
-            <option value={CUSTOM_MODEL}>自定义模型 ID</option>
-          </select>
-          {selectedModel === CUSTOM_MODEL && (
-            <>
-              <input
-                className="audit-panel__input"
-                type="text"
-                value={customModel}
-                placeholder="粘贴完整模型 ID"
-                onChange={(event) => setCustomModel(event.target.value)}
-              />
-              <button
-                className="audit-panel__button"
-                type="button"
-                onClick={() => void runSweep(currentModelArg())}
-              >
-                审核
-              </button>
-            </>
-          )}
-          {auditModel && <span className="audit-panel__current">本次模型：{auditModel}</span>}
-          <p className="audit-panel__hint">完整模型名称从硅基流动模型广场复制</p>
-        </div>
-        {beacons === null && <p className="beacon-board__hint">热点加载中…</p>}
-        {beacons !== null && snapshotFailed && <p className="beacon-board__hint">巡检数据拉取失败</p>}
-        {beacons !== null && !snapshotFailed && beacons.length === 0 && (
-          <p className="beacon-board__hint">暂无快照，点「立即巡检」生成一份</p>
-        )}
-        {beacons !== null &&
-          !snapshotFailed &&
-          beacons.length > 0 &&
-          sortedViews !== null &&
-          sortedViews.length === 0 && (
-            <p className="beacon-board__hint">当前筛选无匹配</p>
-          )}
-        {sortedViews?.map((view) => (
-          <BeaconCard
-            key={view.id}
-            view={view}
-            audit={audits[view.id]}
-            auditModel={auditModel}
-            expanded={expandedIds.has(view.id)}
-            onToggle={(id) => setExpandedIds((prev) => toggleExpand(prev, id))}
-            nowMs={nowMs}
-          />
-        ))}
-      </section>
-      <section className="watchterm-board">
-        <h2 className="watchterm-board__title">关键词 · 监控清单</h2>
-        <form className="watchterm-form" onSubmit={handleAdd}>
-          <input
-            className="watchterm-form__input"
-            type="text"
-            value={newText}
-            placeholder="输入要盯的关键词"
-            onChange={(event) => setNewText(event.target.value)}
-          />
-          <input
-            className="watchterm-form__aliases"
-            type="text"
-            value={newAliases}
-            placeholder="别名（可选，逗号分隔）"
-            onChange={(event) => setNewAliases(event.target.value)}
-          />
-          {/* Step 19: AI 生成别名按钮 —— type="button" 防 form submit */}
-          <button
-            type="button"
-            className="watchterm-form__expand"
-            onClick={() => void handleExpand()}
-            disabled={expanding}
-          >
-            {expanding ? '生成中…' : 'AI 生成别名'}
-          </button>
-          <select
-            className="watchterm-form__select"
-            value={newCategory}
-            onChange={(event) => setNewCategory(event.target.value as WatchCategory)}
-          >
-            <option value="official">官方更新</option>
-            <option value="other-game">其他游戏</option>
-            <option value="outside">圈外热点</option>
-          </select>
-          <button className="watchterm-form__submit" type="submit">
-            添加
-          </button>
-        </form>
-        {formError && <p className="watchterm-board__error">{formError}</p>}
-        {/* Step 20: 冲突处理条 —— 与 formError 互斥 */}
-        {conflictTermId && (() => {
-          const conflictTerm = terms.find((t) => t.id === conflictTermId)
-          // 与 handleUpdateAliases 里 PATCH 的 aliases 同源，保证"显示几个"就是"写入几个"
-          const merged = mergeAliases(conflictTerm?.aliases ?? [], newAliases)
-          return (
-            <AliasConflictBar
-              aliasCount={merged.length}
-              onConfirm={() => void handleUpdateAliases()}
-              onCancel={handleCancelConflict}
-            />
-          )
-        })()}
-        {expandError && <p className="watchterm-board__error">{expandError}</p>}
-        {termsFailed && <p className="beacon-board__hint">关键词拉取失败</p>}
-        {!termsFailed && terms.length === 0 && (
-          <p className="beacon-board__hint">暂无关键词，先添加一个吧</p>
-        )}
-        {terms.map((term) => (
-          <article key={term.id} className={`watchterm-item${term.isActive ? '' : ' watchterm-item--off'}`}>
-            <div className="watchterm-item__main">
-              <span className="watchterm-item__text">{term.text}</span>
-              {term.aliases && term.aliases.length > 0 && (
-                <span className="watchterm-item__aliases">别名：{term.aliases.join('、')}</span>
-              )}
-              <span className="watchterm-item__category">{CATEGORY_LABELS[term.category]}</span>
-            </div>
-            <div className="watchterm-item__actions">
-              <button
-                className="watchterm-item__toggle"
-                type="button"
-                onClick={() => void handleToggle(term.id)}
-              >
-                {term.isActive ? '停用' : '启用'}
-              </button>
-              <button
-                className="watchterm-item__remove"
-                type="button"
-                onClick={() => void handleRemove(term.id)}
-              >
-                删除
-              </button>
-            </div>
-          </article>
-        ))}
-      </section>
+      <FlareAlert latestFlare={latestFlare} flareEvents={flareEvents} />
+      <ProbeCard probe={probe} />
+      <BeaconBoard
+        beacons={beacons}
+        snapshotFailed={snapshotFailed}
+        audits={audits}
+        auditModel={auditModel}
+        sweepMode={sweepMode}
+        lastSweptAt={lastSweptAt}
+        historyCount={historyCount}
+        sweeping={sweeping}
+        filteredCount={filteredCount}
+        selectedModel={selectedModel}
+        customModel={customModel}
+        filter={filter}
+        sortKey={sortKey}
+        sortedViews={sortedViews}
+        expandedIds={expandedIds}
+        nowMs={nowMs}
+        hasReason={hasReason}
+        allExpanded={allExpanded}
+        runSweep={runSweep}
+        handleModeChange={handleModeChange}
+        currentModelArg={currentModelArg}
+        handleModelChange={handleModelChange}
+        handleExpandAll={handleExpandAll}
+        setFilter={setFilter}
+        setSortKey={setSortKey}
+        setCustomModel={setCustomModel}
+        setExpandedIds={setExpandedIds}
+      />
+      <WatchTermBoard
+        terms={terms}
+        termsFailed={termsFailed}
+        newText={newText}
+        newAliases={newAliases}
+        newCategory={newCategory}
+        formError={formError}
+        expanding={expanding}
+        expandError={expandError}
+        conflictTermId={conflictTermId}
+        handleAdd={handleAdd}
+        handleCancelConflict={handleCancelConflict}
+        handleUpdateAliases={handleUpdateAliases}
+        handleToggle={handleToggle}
+        handleRemove={handleRemove}
+        handleExpand={handleExpand}
+        setNewText={setNewText}
+        setNewAliases={setNewAliases}
+        setNewCategory={setNewCategory}
+      />
     </main>
   )
 }
