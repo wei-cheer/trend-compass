@@ -81,6 +81,23 @@ body {
   font-size: var(--fs-caption);
 }
 
+/* 访问口令入口：低调描边，不与主操作按钮抢视觉 */
+.compass__token {
+  margin-top: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  color: var(--paper-dim);
+  font-size: var(--fs-caption);
+  background: transparent;
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.compass__token:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
 /* 烽火急报（SSE 实时） */
 .flare-alert {
   margin-bottom: var(--space-3);

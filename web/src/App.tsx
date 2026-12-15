@@ -16,12 +16,14 @@ import { mergeVariants } from './key-expand'
 import { decideAddResult, mergeAliases } from './watchterm-save'
 import AliasConflictBar from './AliasConflictBar'
 import SweepFilteredHint from './SweepFilteredHint'
-
-const PROBE_URL = 'http://localhost:3001/api/probe/status'
-const KEY_EXPAND_URL = 'http://localhost:3001/api/key-expand'
-const WATCH_TERMS_URL = 'http://localhost:3001/api/watch-terms'
-const SWEEP_URL = 'http://localhost:3001/api/sweep'
-const FLARE_URL = 'http://localhost:3001/api/flare'
+import {
+  PROBE_URL,
+  KEY_EXPAND_URL,
+  WATCH_TERMS_URL,
+  SWEEP_URL,
+  FLARE_URL,
+} from './api-config'
+import { apiFetch, getAdminToken, setAdminToken } from './api-token'
 
 const CUSTOM_MODEL = '__custom__'
 const MODEL_PRESETS = [
@@ -186,7 +188,7 @@ export default function App() {
   useEffect(() => {
     let cancelled = false
 
-    fetch(PROBE_URL)
+    apiFetch(PROBE_URL)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         return res.json()
@@ -208,7 +210,7 @@ export default function App() {
   // 单一数据源：只读巡检快照（抓取/匹配/审核由后端定时跑好）
   async function loadSweep() {
     try {
-      const res = await fetch(`${SWEEP_URL}/latest`)
+      const res = await apiFetch(`${SWEEP_URL}/latest`)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = (await res.json()) as {
         mode?: SweepMode
@@ -289,7 +291,7 @@ export default function App() {
   async function runSweep(model?: string) {
     setSweeping(true)
     try {
-      const res = await fetch(`${SWEEP_URL}/run`, {
+      const res = await apiFetch(`${SWEEP_URL}/run`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(model ? { model } : {}),
@@ -307,7 +309,7 @@ export default function App() {
   async function handleModeChange(mode: SweepMode) {
     setSweepMode(mode)
     try {
-      const res = await fetch(`${SWEEP_URL}/settings`, {
+      const res = await apiFetch(`${SWEEP_URL}/settings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode }),
@@ -330,7 +332,7 @@ export default function App() {
 
   async function loadTerms() {
     try {
-      const res = await fetch(WATCH_TERMS_URL)
+      const res = await apiFetch(WATCH_TERMS_URL)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = (await res.json()) as { terms?: WatchTerm[] }
       setTerms(Array.isArray(data.terms) ? data.terms : [])
@@ -361,7 +363,7 @@ export default function App() {
       .filter(Boolean)
 
     try {
-      const res = await fetch(WATCH_TERMS_URL, {
+      const res = await apiFetch(WATCH_TERMS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, category: newCategory, aliases }),
@@ -426,7 +428,7 @@ export default function App() {
     const aliases = mergeAliases(existing.aliases ?? [], newAliases)
 
     try {
-      const res = await fetch(`${WATCH_TERMS_URL}/${conflictTermId}`, {
+      const res = await apiFetch(`${WATCH_TERMS_URL}/${conflictTermId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ aliases }),
@@ -446,12 +448,12 @@ export default function App() {
   }
 
   async function handleToggle(id: string) {
-    await fetch(`${WATCH_TERMS_URL}/${id}/toggle`, { method: 'PATCH' })
+    await apiFetch(`${WATCH_TERMS_URL}/${id}/toggle`, { method: 'PATCH' })
     await loadTerms()
   }
 
   async function handleRemove(id: string) {
-    await fetch(`${WATCH_TERMS_URL}/${id}`, { method: 'DELETE' })
+    await apiFetch(`${WATCH_TERMS_URL}/${id}`, { method: 'DELETE' })
     await loadTerms()
   }
 
@@ -465,7 +467,7 @@ export default function App() {
     setExpanding(true)
     setExpandError('')
     try {
-      const res = await fetch(KEY_EXPAND_URL, {
+      const res = await apiFetch(KEY_EXPAND_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text }),
@@ -487,11 +489,20 @@ export default function App() {
     }
   }
 
+  function handleAdminToken() {
+    const current = getAdminToken()
+    const next = window.prompt('设置访问口令（留空表示不发送）', current)
+    if (next !== null) setAdminToken(next.trim())
+  }
+
   return (
     <main className="compass">
       <header className="compass__header">
         <h1 className="compass__title">热点罗盘</h1>
         <p className="compass__subtitle">多源热点聚合 · 作战沙盘</p>
+        <button className="compass__token" type="button" onClick={handleAdminToken}>
+          访问口令
+        </button>
       </header>
       <section className="flare-alert">
         <h2 className="flare-alert__title">烽火急报</h2>
