@@ -117,7 +117,7 @@ web/src/
 
 ## 5. 闸门脚本 `check-css-vars.mjs`
 
-放在 `web/styles/`，零依赖，用 `node:fs` + 正则：
+放在 `web/src/styles/` 下（与 11 个 css 同目录），零依赖，用 `node:fs` + 正则；入口文件用 `new URL('../index.css', import.meta.url)` 定位，不要依赖 `process.cwd()`：
 
 1. 扫描 `index.css` 按 `@import` 顺序列出的每个文件；
 2. 收集所有 `--xxx:` 定义；
@@ -138,14 +138,14 @@ web/src/
 - 把 `:root` 整块搬到 `styles/tokens.css`，**变量值一个字不改**，只按用途重分组 + 补注释（颜色 / 字体 / 间距 / 圆角阴影 / 尺寸动效）。
 - `index.css` 改成只含 `@import './styles/tokens.css';`（本批先只引这一个）。
 - `main.tsx` 不动。
-- **验**：`npm run build` exit 0；`node styles/check-css-vars.mjs` 报未定义 2（两个坏变量，本批不改）；web 120/120（先起 3001）。
+- **验**：`npm run build` exit 0；`node src/styles/check-css-vars.mjs`（在 `web/` 下）报未定义 2（两个坏变量，本批不改）；web 120/120（先起 3001）。
 
 ### 批 2 — 按域搬 10 个样式文件
 
 - 按 §4 对照表逐文件搬，**声明逐字不改**（除了两个坏变量修复）。
 - 本批一次性修掉 `var(--font-serif)` → `var(--font-family)`、`var(--ink)` → `var(--paper)`。
 - `index.css` 补齐 11 条 `@import`。
-- **验**：`node styles/check-css-vars.mjs` 未定义 0；选择器总数仍 132；`npm run build` exit 0；web 120/120。
+- **验**：`node src/styles/check-css-vars.mjs`（在 `web/` 下）未定义 0；选择器总数仍 132；`npm run build` exit 0；web 120/120。
 
 ### 批 3 — 拼接比对 + 视觉复核
 
@@ -169,7 +169,7 @@ web/src/
 
 ## 8. 验收清单（我逐项亲手验）
 
-- [ ] `node web/styles/check-css-vars.mjs` → 未定义变量 **0**、定义未引用仅 `--cinnabar-active`
+- [ ] `node web/src/styles/check-css-vars.mjs`（仓库根目录跑，或 `web/` 下跑 `node src/styles/check-css-vars.mjs`）→ 未定义变量 **0**、定义未引用仅 `--cinnabar-active`
 - 拆分后各文件选择器块数累加 = **132**，与改前守恒
 - 按 `@import` 顺序拼接后的文本与 `git HEAD:web/src/index.css` 逐字对比，差异仅限 §2.1 两处修复 + 注释/空白
 - `npm run build` exit 0

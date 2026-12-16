@@ -1,0 +1,57 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ink-bg);
+  color: var(--paper);
+  font-family: var(--font-family);
+  font-size: var(--fs-body);
+  line-height: var(--lh-base);
+}
+
+/* 页面容器：单列居中，作战沙盘式收拢留白 */
+.compass {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-8);
+}
+
+.compass__header {
+  margin-bottom: var(--space-8);
+}
+
+.compass__title {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--cinnabar);
+  color: var(--gold);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  letter-spacing: 0.08em;
+}
+
+.compass__subtitle {
+  margin: var(--space-2) 0 0 var(--space-3);
+  color: var(--paper-dim);
+  font-size: var(--fs-caption);
+}
+
+/* 访问口令入口：低调描边，不与主操作按钮抢视觉 */
+.compass__token {
+  margin-top: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  color: var(--paper-dim);
+  font-size: var(--fs-caption);
+  background: transparent;
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.compass__token:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}

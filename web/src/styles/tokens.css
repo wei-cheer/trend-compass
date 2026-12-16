@@ -1,0 +1,60 @@
+/*
+ * 设计令牌（Design Tokens）
+ *
+ * 全站唯一的换肤入口：改配色、字号、间距、圆角阴影只动这一个文件。
+ * 变量值仍是原有字面量，一字未改；这里只按用途分组并补注释。
+ * 注意：变量名是「颜色名」而非「语义名」，同一个变量常被多处复用，
+ * 注释里标出它当前实际承担的用途，换肤时按用途判断影响面。
+ */
+
+:root {
+  /* 颜色：墨黑底 + 朱砂点缀 + 烫金提亮 */
+  /* --ink-bg      页面底色（也是金底按钮上的反白文字色） */
+  /* --ink-surface 卡片 / 面板 / 输入框底色 */
+  /* --ink-line    所有描边与分隔线 */
+  /* --cinnabar    主强调色：标题左边线、烽火急报、危险与冲突提示 */
+  /* --gold        次强调色：标题文字、按钮底色、徽章与冲突条描边 */
+  /* --paper       正文文字色（也是占位符与冲突条文字色） */
+  /* --paper-dim   次要文字、说明文字、禁用态文字 */
+  --ink-bg: #161311;
+  --ink-surface: #221E1A;
+  --ink-line: #3A332B;
+  --cinnabar: #B93A26;
+  --cinnabar-hover: #e1624e;
+  --cinnabar-active: #911200;
+  --gold: #C6A15B;
+  --paper: #EDE4D3;
+  --paper-dim: #A99B84;
+  --celadon: #6E9E85;
+  --warn: #C08A3E;
+  --danger: #B93A26;
+
+  /* 字体：正文衬线 + 标题层级字号 / 字重 / 行高 */
+  /* --font-family 全站唯一字体栈（标题、正文、表单控件共用） */
+  --font-family: Georgia, 'Songti SC', 'SimSun', 'Noto Serif SC', serif;
+  --fs-h1: 24px;
+  --fs-h2: 21px;
+  --fs-h3: 18px;
+  --fs-body: 16px;
+  --fs-caption: 14px;
+  --fw-normal: 400;
+  --fw-bold: 700;
+  --lh-base: 1.6;
+  --lh-tight: 1.2;
+
+  /* 间距：4px 基准 */
+  /* --space-1..4 用于控件内边距与元素间隙，--space-6/8/12 用于卡片内边距与区块留白 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* 圆角与阴影：水墨风克制 */
+  /* --radius-sm 小控件（按钮 / 输入框 / 徽章），--radius-md 卡片与面板 */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+}

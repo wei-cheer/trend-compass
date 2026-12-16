@@ -1,0 +1,13 @@
+/* 响应式：小屏收窄内边距，大屏仍收拢不铺满 */
+@media (max-width: 375px) {
+  .compass {
+    padding: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .probe-card--loading .probe-card__dot {
+    animation: none;
+    opacity: 1;
+  }
+}
