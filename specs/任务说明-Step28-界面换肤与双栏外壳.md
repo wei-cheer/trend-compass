@@ -31,8 +31,10 @@
 | 颜色 | 全在 `tokens.css`（32 个变量，深色底 `#161311`）；域文件无硬编码 hex |
 | 变反色用法 | `--ink-bg` 同时是页面底色与「金底/红底按钮上的文字色」（`conflict.css:38`、`panels.css:32`、`toolbar.css:38`、`watchterm.css:52` 的 `color: var(--ink-bg)`）——翻转明暗后仍然成立 |
 | 测试约束 | `web/tests` 120 条；`style-contract.test.tsx` 只锁 class 钩子（`compass`、`compass__subtitle`、`probe-card` 等），**不能改这些类名** |
-| 图片资产 | `specs/design/ink-mountain.png`（已有 3.1MB 原图，md5 与中文名副本一致） |
+| 图片资产 | `specs/design/ink-mountain.png`（**已入库**，commit `fe9bba0`，3.1MB；同目录 `水墨山水.png`/`.miora` 是未跟踪的中文名副本与画布临时文件，忽略即可） |
 | 变量闸门 | `node web/src/styles/check-css-vars.mjs`（或 `web/` 下 `node src/styles/check-css-vars.mjs`），未定义变量必须 exit 1 |
+
+> 前置已冻结：Step 27 的拼接比对与视觉等价验收已在 `91ce35b` 验收时完成（按 `@import` 拼接 745 行 vs 拆分前 `91ce35b^` 原文，仅 2 处变量修复）；若任何人要复跑该比对，请对照 `git show 91ce35b^:web/src/index.css`，不要用 `HEAD`（`HEAD` 已含拆分）。本步开始后不要把 Step 28 的换肤差异算进 Step 27 的比对里。
 
 > 注意：`web/src/styles/check-css-vars.mjs` 会递归扫全部 `@import` 的 CSS；新增变量必须在 `tokens.css` 定义且被使用或接受「定义未引用」提示，但**不要留未定义引用**。
 
