@@ -44,10 +44,12 @@ test('12. appendUserMessage 置 running 为 true，追加 answer 后置回 false
   assert.equal(finished.entries.length, 2, `答案应追加为第 2 条，实际 ${finished.entries.length} 条`)
 })
 
-test('13. App 渲染结果含聊天框根元素、侧栏锚点与挂载点', () => {
+test('13. App 渲染结果含聊天框根元素与对话视图容器', () => {
   const html = renderToString(React.createElement(App))
 
   assert.ok(html.includes('class="agent-chat"'), `应有 class="agent-chat" 的聊天框，实际输出：${html}`)
-  assert.ok(html.includes('href="#section-agent"'), `侧栏应有指向 #section-agent 的锚点，实际输出：${html}`)
-  assert.ok(html.includes('id="section-agent"'), `应有 id="section-agent" 的挂载点，实际输出：${html}`)
+  assert.ok(
+    html.includes('<div class="compass__view" data-view="chat">'),
+    `对话应挂在默认可见的 chat 视图容器里，实际输出：${html}`
+  )
 })

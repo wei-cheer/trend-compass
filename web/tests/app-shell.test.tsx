@@ -25,25 +25,20 @@ test('App 渲染出双栏外壳：侧栏品牌「罗」「热点罗盘」与内�
   )
 })
 
-test('侧栏导航锚点均有对应目标 id', () => {
+test('侧栏导航改为哈希路由视图链接，当前页 aria-current 唯一', () => {
   const html = renderToString(React.createElement(App))
-
-  const anchors = [
-    ['#section-flare', 'section-flare'],
-    ['#section-beacons', 'section-beacons'],
-    ['#section-terms', 'section-terms'],
-  ] as const
-
-  for (const [href, id] of anchors) {
-    assert.ok(
-      html.includes(`href="${href}"`),
-      `侧栏应有指向 ${href} 的导航项，实际输出：${html}`
-    )
-    assert.ok(
-      html.includes(`id="${id}"`),
-      `内容区应有 id="${id}" 的锚点目标，实际输出：${html}`
-    )
+  for (const href of ['#/chat', '#/flare', '#/beacons', '#/terms']) {
+    assert.ok(html.includes(`href="${href}"`), `侧栏应有 href="${href}"，实际输出：${html}`)
   }
+  assert.ok(
+    /href="#\/chat"[^>]*aria-current="page"/.test(html),
+    `默认当前项应为「对话」（href="#/chat" 带 aria-current="page"），实际输出：${html}`
+  )
+  assert.equal(
+    html.split('aria-current="page"').length - 1,
+    1,
+    'aria-current="page" 应恰好出现 1 次'
+  )
 })
 
 test('原有关键类名钩子未丢', () => {

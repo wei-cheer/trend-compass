@@ -149,11 +149,33 @@ body::before {
   background: var(--cinnabar);
 }
 
+/* 当前视图导航项：朱砂字 + 淡朱砂底 + 左侧朱砂竖条（与 hover 同一套配色） */
+.compass__nav-item[aria-current='page'] {
+  color: var(--cinnabar);
+  background: var(--cinnabar-bg);
+}
+
+.compass__nav-item[aria-current='page']::before {
+  background: var(--cinnabar);
+}
+
 .compass__content {
   display: flex;
   flex-direction: column;
   gap: 22px;
   min-width: 0;
+}
+
+/* 视图容器：同一时刻只显示当前视图；hidden 由 HTML 属性控制 */
+.compass__view {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.compass__view[hidden] {
+  display: none;
 }
 
 /* 页头：小字 eyebrow + 大字标题 + 副标，去掉旧的朱砂粗竖线 */

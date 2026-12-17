@@ -5,6 +5,7 @@ import {
   sortViews,
   parseCriteria,
   buildQuery,
+  buildHistoryUrl,
   type FilterCriteria,
   type SortKey,
 } from '../beacon-filter'
@@ -32,7 +33,7 @@ export function useBeaconViews(
   useEffect(() => {
     if (typeof window === 'undefined') return
     const q = buildQuery(filter, sortKey)
-    const newUrl = q || window.location.pathname
+    const newUrl = buildHistoryUrl(q, window.location.pathname, window.location.hash)
     window.history.replaceState(null, '', newUrl)
   }, [filter, sortKey])
 

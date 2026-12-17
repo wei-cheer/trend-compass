@@ -197,3 +197,8 @@ export function buildQuery(criteria: FilterCriteria, sortKey: SortKey): string {
   const str = sp.toString()
   return str === '' ? '' : '?' + str
 }
+
+// Step 30 回归锁：筛选/排序写回 URL 时必须保留 hash 路由（无 hash 时也不追加尾部 #）
+export function buildHistoryUrl(q: string, pathname: string, hash: string): string {
+  return (q || pathname) + hash
+}

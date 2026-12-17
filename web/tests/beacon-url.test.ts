@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   buildQuery,
+  buildHistoryUrl,
   parseCriteria,
   type FilterCriteria,
   type SortKey,
@@ -98,4 +99,12 @@ test('parseCriteria：有 ? / 无 ? 都能解析', () => {
   const withQ = parseCriteria('?source=hn')
   const withoutQ = parseCriteria('source=hn')
   assert.deepEqual(withQ, withoutQ)
+})
+
+// ---------- Step 30 回归锁：筛选写回 URL 保留 hash 路由 ----------
+test('buildHistoryUrl：写回 URL 保留 hash；无 hash 时不追加尾部 #', () => {
+  assert.equal(buildHistoryUrl('?range=7d', '/', '#/beacons'), '?range=7d#/beacons')
+  assert.equal(buildHistoryUrl('', '/', '#/beacons'), '/#/beacons')
+  assert.equal(buildHistoryUrl('?range=7d', '/', ''), '?range=7d')
+  assert.equal(buildHistoryUrl('', '/', ''), '/')
 })
