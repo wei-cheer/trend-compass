@@ -1,7 +1,14 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AdminTokenError, apiFetch } from './api-token'
-import { appendStep, appendUserMessage, createAgentChatState, isRunning } from './agent-chat'
+import {
+  CHAT_CHIPS,
+  CHAT_SUGGESTIONS,
+  appendStep,
+  appendUserMessage,
+  createAgentChatState,
+  isRunning,
+} from './agent-chat'
 import type { AgentChatEntry, AgentChatState, AgentStep } from './agent-chat'
 
 const CHAT_URL = '/api/agent/chat'
@@ -22,7 +29,15 @@ function stepLabel(entry: AgentChatEntry): string {
 export default function AgentChat() {
   const [state, setState] = useState<AgentChatState>(createAgentChatState)
   const [input, setInput] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
   const running = isRunning(state)
+  const started = state.entries.length > 0
+
+  // chips 与建议行同款行为：只填输入框并聚焦，不自动发送
+  function fillInput(text: string) {
+    setInput(text)
+    inputRef.current?.focus()
+  }
 
   // 错误也走 answer 步骤：追加一条可见文字并把 running 收回 false，别静默
   function appendError(text: string) {
@@ -104,38 +119,91 @@ export default function AgentChat() {
     }
   }
 
+  const composer = (
+    <form className="agent-chat__composer" onSubmit={handleSubmit}>
+      <input
+        ref={inputRef}
+        className="agent-chat__input"
+        type="text"
+        aria-label="对话输入"
+        value={input}
+        placeholder="今天帮你盯些什么？试试「把官网新闻页加进来」"
+        onChange={(event) => setInput(event.target.value)}
+        disabled={running}
+      />
+      <div className="agent-chat__row">
+        <span className="agent-chat__model" aria-hidden="true">墨</span>
+        <span className="agent-chat__depth">深度研判</span>
+        <button
+          className="agent-chat__submit"
+          type="submit"
+          aria-label={running ? '发送中' : '发送'}
+          disabled={running}
+        >
+          {running ? '…' : '↑'}
+        </button>
+      </div>
+    </form>
+  )
+
   return (
     <section className="agent-chat">
-      <h2 className="agent-chat__title">Agent 对话</h2>
-      <p className="agent-chat__hint">说一句需求，Agent 自己决定看快照、跑巡检、出简报还是接新数据源。</p>
-      <div className="agent-chat__entries">
-        {state.entries.map((entry, index) => (
-          <article
-            key={`${entry.role}-${index}`}
-            className={`agent-chat__entry agent-chat__entry--${entry.role}`}
-          >
-            {entry.role === 'agent' && <span className="agent-chat__tag">{stepLabel(entry)}</span>}
-            {entry.kind === 'answer' ? (
-              <pre className="agent-chat__answer">{entry.text}</pre>
-            ) : (
-              <span className="agent-chat__text">{entry.text}</span>
-            )}
-          </article>
-        ))}
-      </div>
-      <form className="agent-chat__form" onSubmit={handleSubmit}>
-        <input
-          className="agent-chat__input"
-          type="text"
-          value={input}
-          placeholder="例如：看看今天有什么热点，挑重要的"
-          onChange={(event) => setInput(event.target.value)}
-          disabled={running}
-        />
-        <button className="agent-chat__submit" type="submit" disabled={running}>
-          {running ? '思考中…' : '发送'}
-        </button>
-      </form>
+      <header className="agent-chat__hero">
+        <div className="agent-chat__eyebrow">TREND COMPASS · AGENT</div>
+        <h1 className="agent-chat__headline">热点罗盘，我帮你盯</h1>
+        <p className="agent-chat__subtitle">说一句话，它自己去抓、去筛、去研判</p>
+      </header>
+      {started ? (
+        <>
+          <div className="agent-chat__entries">
+            {state.entries.map((entry, index) => (
+              <article
+                key={`${entry.role}-${index}`}
+                className={`agent-chat__entry agent-chat__entry--${entry.role}`}
+              >
+                {entry.role === 'agent' && <span className="agent-chat__tag">{stepLabel(entry)}</span>}
+                {entry.kind === 'answer' ? (
+                  <pre className="agent-chat__answer">{entry.text}</pre>
+                ) : (
+                  <span className="agent-chat__text">{entry.text}</span>
+                )}
+              </article>
+            ))}
+          </div>
+          {composer}
+        </>
+      ) : (
+        <>
+          <div className="agent-chat__chips">
+            {CHAT_CHIPS.map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                className="agent-chat__chip"
+                onClick={() => fillInput(chip.prompt)}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+          {composer}
+          <div className="agent-chat__suggest">
+            <div className="agent-chat__suggest-title">你可以这样用</div>
+            {CHAT_SUGGESTIONS.map((text) => (
+              <button
+                key={text}
+                type="button"
+                className="agent-chat__suggestion"
+                onClick={() => fillInput(text)}
+              >
+                <span>{text}</span>
+                <span className="agent-chat__suggestion-arrow" aria-hidden="true">↗</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="agent-chat__footnote">内容由 AI 生成，请核实重要信息</p>
     </section>
   )
 }

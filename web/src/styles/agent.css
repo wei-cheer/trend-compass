@@ -1,48 +1,201 @@
-/* Agent 对话区：输入框 + 步骤条目列表 */
+/* Agent 对话首屏：hero + 快捷 chips + 大输入框 + 建议列表；对话态改回条目 + composer */
 .agent-chat {
-  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0 4px;
 }
 
-/* 章节标：与其它板块同款（朱砂短竖条 + 标题 + 细横线延伸） */
-.agent-chat__title {
+/* hero：小字 eyebrow + 大标题 + 副标题，整体居中 */
+.agent-chat__hero {
+  padding-top: 10px;
+  text-align: center;
+}
+
+.agent-chat__eyebrow {
+  color: var(--paper-dim);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+}
+
+.agent-chat__headline {
+  margin: 12px 0 8px;
+  color: var(--paper);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+}
+
+.agent-chat__subtitle {
+  margin: 0;
+  color: var(--paper-dim);
+  font-size: 13px;
+}
+
+/* 快捷 chips：胶囊按钮，居中换行 */
+.agent-chat__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 24px 0 18px;
+}
+
+.agent-chat__chip {
+  padding: 6px 14px;
+  color: var(--paper-soft);
+  font-family: inherit;
+  font-size: 12.5px;
+  background: var(--ink-surface);
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.agent-chat__chip:hover {
+  color: var(--cinnabar);
+  background: var(--cinnabar-bg);
+  border-color: var(--cinnabar-line);
+}
+
+/* 输入卡片：白纸 + 细边 + 柔和投影，聚焦时边框转朱砂 */
+.agent-chat__composer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 12px;
+  background: var(--ink-surface);
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.15s ease;
+}
+
+.agent-chat__composer:focus-within {
+  border-color: var(--cinnabar);
+}
+
+.agent-chat__input {
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  color: var(--paper);
+  font-family: inherit;
+  font-size: 14px;
+  background: transparent;
+  border: none;
+}
+
+.agent-chat__input::placeholder {
+  color: var(--paper-dim);
+}
+
+.agent-chat__row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  color: var(--paper);
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
+  gap: 12px;
 }
 
-.agent-chat__title::before {
-  content: '';
+.agent-chat__model {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: var(--paper-dim);
+  font-size: 12px;
+  line-height: 1;
+  background: var(--neutral-bg);
+  border-radius: var(--radius-pill);
+}
+
+.agent-chat__depth {
+  color: var(--paper-dim);
+  font-size: 12px;
+}
+
+/* 圆形朱砂发送按钮 */
+.agent-chat__submit {
+  display: inline-flex;
   flex: none;
-  width: 3px;
-  height: 14px;
-  border-radius: 2px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0;
+  color: var(--ink-surface);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1;
   background: var(--cinnabar);
+  border: 1px solid var(--cinnabar);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background 0.15s ease;
 }
 
-.agent-chat__title::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--ink-line-soft);
+.agent-chat__submit:hover:not(:disabled) {
+  background: var(--cinnabar-active);
 }
 
-.agent-chat__hint {
-  margin: 0 0 10px;
-  color: var(--paper-faint);
-  font-size: 12.5px;
+.agent-chat__submit:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
-/* 条目列表：每条一张白纸卡片，用户消息靠右 */
+/* 建议区：整行按钮，底部细线分隔 */
+.agent-chat__suggest {
+  margin-top: 26px;
+}
+
+.agent-chat__suggest-title {
+  margin-bottom: 6px;
+  color: var(--paper-dim);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+
+.agent-chat__suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 2px;
+  color: var(--paper-soft);
+  font-family: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--ink-line-soft);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.agent-chat__suggestion:hover {
+  color: var(--paper);
+  background: var(--surface-hover);
+}
+
+.agent-chat__suggestion-arrow {
+  color: var(--cinnabar);
+}
+
+.agent-chat__footnote {
+  margin: 24px 0 0;
+  color: var(--paper-dim);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* 条目列表：每条一张白纸卡片，用户消息靠右；与 hero 拉开距离 */
 .agent-chat__entries {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 10px;
+  margin: 20px 0 14px;
 }
 
 .agent-chat__entry {
@@ -90,62 +243,4 @@
   line-height: 1.7;
   white-space: pre-wrap;
   word-break: break-word;
-}
-
-/* 输入条：同款轻卡片 */
-.agent-chat__form {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  background: var(--ink-surface);
-  border: 1px solid var(--ink-line);
-  border-radius: 10px;
-}
-
-.agent-chat__input {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 30px;
-  padding: 0 9px;
-  color: var(--paper-soft);
-  font-family: inherit;
-  font-size: 12.5px;
-  background: var(--ink-surface);
-  border: 1px solid var(--ink-line);
-  border-radius: var(--radius-sm);
-  transition: border-color 0.15s ease;
-}
-
-.agent-chat__input:hover {
-  border-color: var(--paper-ghost);
-}
-
-.agent-chat__input::placeholder {
-  color: var(--paper-ghost);
-}
-
-/* 主按钮：与巡检按钮同款朱砂底反色字 */
-.agent-chat__submit {
-  flex: none;
-  height: 30px;
-  padding: 0 15px;
-  color: var(--ink-surface);
-  font-family: inherit;
-  font-size: 12.5px;
-  letter-spacing: 0.06em;
-  background: var(--cinnabar);
-  border: 1px solid var(--cinnabar);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.agent-chat__submit:hover:not(:disabled) {
-  background: var(--cinnabar-active);
-}
-
-.agent-chat__submit:disabled {
-  opacity: 0.5;
-  cursor: default;
 }

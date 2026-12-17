@@ -20,6 +20,25 @@ export interface AgentChatState {
 
 // 全部返回新对象，不改入参：React 里直接 setState 即可，也便于离线测试
 
+export interface AgentChatChip {
+  label: string
+  prompt: string
+}
+
+export const CHAT_SUGGESTIONS: readonly string[] = [
+  '汇总今日各源热点做成一份简报',
+  '把官网新闻页加为信息源',
+  '最近三天有哪些高相关的真热点',
+  '跑一轮巡检，有新命中就推给我',
+]
+
+export const CHAT_CHIPS: readonly AgentChatChip[] = [
+  { label: '今日简报', prompt: '汇总今日各源热点做成一份简报' },
+  { label: '盯新源', prompt: '把官网新闻页加为信息源' },
+  { label: '查热点', prompt: '最近三天有哪些高相关的真热点' },
+  { label: '跑巡检', prompt: '跑一轮巡检，有新命中就推给我' },
+]
+
 export function createAgentChatState(): AgentChatState {
   return { running: false, entries: [] }
 }

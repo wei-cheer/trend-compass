@@ -52,6 +52,10 @@
     font-size: 22px;
   }
 
+  .agent-chat__headline {
+    font-size: 22px;
+  }
+
   .beacon-toolbar__sorts {
     border-right: none;
     padding-right: 0;
@@ -77,6 +81,10 @@
 
   .watchterm-item {
     padding: 10px 14px;
+  }
+
+  .agent-chat__composer {
+    padding: 14px 14px 10px;
   }
 }
 

@@ -52,7 +52,7 @@ export default function App() {
         </button>
       </aside>
       <div className="compass__content">
-        <header className="compass__header">
+        <header className="compass__header" hidden={view === 'chat'}>
           <div className="compass__eyebrow">TREND COMPASS · 三国热点聚合</div>
           <h1 className="compass__title">热点罗盘</h1>
           <p className="compass__subtitle">多源热点聚合 · 作战沙盘</p>
