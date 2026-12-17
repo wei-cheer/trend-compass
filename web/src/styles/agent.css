@@ -1,0 +1,151 @@
+/* Agent 对话区：输入框 + 步骤条目列表 */
+.agent-chat {
+  margin-top: 0;
+}
+
+/* 章节标：与其它板块同款（朱砂短竖条 + 标题 + 细横线延伸） */
+.agent-chat__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+.agent-chat__title::before {
+  content: '';
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--cinnabar);
+}
+
+.agent-chat__title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ink-line-soft);
+}
+
+.agent-chat__hint {
+  margin: 0 0 10px;
+  color: var(--paper-faint);
+  font-size: 12.5px;
+}
+
+/* 条目列表：每条一张白纸卡片，用户消息靠右 */
+.agent-chat__entries {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.agent-chat__entry {
+  padding: 10px 14px;
+  background: var(--ink-surface);
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius-md);
+}
+
+.agent-chat__entry--user {
+  align-self: flex-end;
+  max-width: 88%;
+  color: var(--paper);
+  font-size: 13.5px;
+  background: var(--cinnabar-bg);
+  border-color: var(--cinnabar-line);
+}
+
+/* 步骤标签：中性胶囊，避免每帧都在喊 */
+.agent-chat__tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 8px;
+  color: var(--paper-dim);
+  font-size: 11px;
+  background: var(--neutral-bg);
+  border-radius: var(--radius-pill);
+  vertical-align: 1px;
+}
+
+.agent-chat__text {
+  color: var(--paper-soft);
+  font-size: 13.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 最终答案：原样显示（不引 markdown 渲染），等宽感靠留白而不是字体 */
+.agent-chat__answer {
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--paper);
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 输入条：同款轻卡片 */
+.agent-chat__form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--ink-surface);
+  border: 1px solid var(--ink-line);
+  border-radius: 10px;
+}
+
+.agent-chat__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 9px;
+  color: var(--paper-soft);
+  font-family: inherit;
+  font-size: 12.5px;
+  background: var(--ink-surface);
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease;
+}
+
+.agent-chat__input:hover {
+  border-color: var(--paper-ghost);
+}
+
+.agent-chat__input::placeholder {
+  color: var(--paper-ghost);
+}
+
+/* 主按钮：与巡检按钮同款朱砂底反色字 */
+.agent-chat__submit {
+  flex: none;
+  height: 30px;
+  padding: 0 15px;
+  color: var(--ink-surface);
+  font-family: inherit;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  background: var(--cinnabar);
+  border: 1px solid var(--cinnabar);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.agent-chat__submit:hover:not(:disabled) {
+  background: var(--cinnabar-active);
+}
+
+.agent-chat__submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

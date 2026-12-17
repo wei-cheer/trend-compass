@@ -8,6 +8,7 @@ import FlareAlert from './components/FlareAlert'
 import ProbeCard from './components/ProbeCard'
 import BeaconBoard from './components/BeaconBoard'
 import WatchTermBoard from './components/WatchTermBoard'
+import AgentChat from './AgentChat'
 
 export default function App() {
   const { probe } = useProbe()
@@ -36,6 +37,9 @@ export default function App() {
           <a className="compass__nav-item" href="#section-terms">
             关键词
           </a>
+          <a className="compass__nav-item" href="#section-agent">
+            Agent 对话
+          </a>
         </nav>
         <button className="compass__token" type="button" onClick={handleAdminToken}>
           访问口令
@@ -58,6 +62,9 @@ export default function App() {
         </div>
         <div className="compass__section" id="section-terms">
           <WatchTermBoard {...terms} />
+        </div>
+        <div className="compass__section" id="section-agent">
+          <AgentChat />
         </div>
       </div>
     </main>

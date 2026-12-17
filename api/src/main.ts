@@ -10,6 +10,7 @@ import { beaconAuditRouter } from './modules/beaconaudit/router.js'
 import { keyExpandRouter } from './modules/keyexpand/router.js'
 import { sweepRouter } from './modules/sweep/router.js'
 import { flareRouter } from './modules/flare/router.js'
+import { agentRouter } from './modules/agent/router.js'
 import { activeFlareHub, setFlareHub } from './modules/flare/store.js'
 import { createFlareHub } from './modules/flare/hub.js'
 import { createSweepRunner, resolveSweepIntervalMs, startSweepScheduler } from './modules/sweep/runner.js'
@@ -59,6 +60,7 @@ app.use('/api/beacon-audit', beaconAuditRouter)
 app.use('/api/key-expand', keyExpandRouter)
 app.use('/api/sweep', sweepRouter)
 app.use('/api/flare', flareRouter)
+app.use('/api/agent', agentRouter)
 
 // 同源静态托管：API 路由之后，先发静态文件，再 SPA 兜底
 app.use(express.static(WEB_DIST))
