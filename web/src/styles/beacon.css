@@ -1,73 +1,76 @@
-/* 烽火热点列表 */
+/* 烽火热点列表：一整张白纸列表，细分隔线分行 */
 .beacon-board {
-  margin-top: var(--space-8);
+  margin-top: 0;
 }
 
-.beacon-board__title {
-  margin: 0 0 var(--space-4);
-  color: var(--gold);
-  font-size: var(--fs-h3);
-  font-weight: var(--fw-bold);
-  letter-spacing: 0.04em;
-}
-
-.beacon-board__hint {
-  margin: 0;
-  color: var(--paper-dim);
-  font-size: var(--fs-caption);
-}
-
+/* 卡片：左右细边 + 底部浅线，首末行圆角，hover 淡底 */
 .beacon-card {
-  padding: var(--space-4);
+  padding: 14px 18px 13px;
   background: var(--ink-surface);
-  border: 1px solid var(--ink-line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  border-left: 1px solid var(--ink-line);
+  border-right: 1px solid var(--ink-line);
+  border-bottom: 1px solid var(--ink-line-soft);
+  transition: background 0.15s ease;
 }
 
-.beacon-card + .beacon-card {
-  margin-top: var(--space-3);
+.beacon-card:first-of-type {
+  border-top: 1px solid var(--ink-line);
+  border-radius: 12px 12px 0 0;
+}
+
+.beacon-card:last-of-type {
+  border-radius: 0 0 12px 12px;
+}
+
+.beacon-card:first-of-type:last-of-type {
+  border-radius: 12px;
+}
+
+.beacon-card:hover {
+  background: var(--surface-hover);
 }
 
 .beacon-card__title {
   display: block;
   color: var(--paper);
-  font-size: var(--fs-body);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
   text-decoration: none;
 }
 
 .beacon-card__title:hover {
-  color: var(--gold);
+  color: var(--cinnabar);
 }
 
+/* meta 行 */
 .beacon-card__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  margin: var(--space-2) 0 0;
-  color: var(--paper-dim);
-  font-size: var(--fs-caption);
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 10px 0 0;
+  color: var(--paper-faint);
+  font-size: 11.5px;
 }
 
+/* 来源：中性底小胶囊 */
 .beacon-card__source {
-  color: var(--celadon);
+  padding: 1px 8px;
+  color: var(--paper-dim);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  background: var(--neutral-bg);
+  border-radius: var(--radius-pill);
 }
 
 .beacon-card__score {
-  color: var(--gold);
+  color: var(--paper-faint);
 }
 
-/* 关键词命中标记 */
-.beacon-card__tags {
-  margin: var(--space-2) 0 0;
-}
-
-.beacon-match-tag {
-  display: inline-block;
-  padding: 0 var(--space-2);
-  color: var(--paper);
-  font-size: var(--fs-caption);
-  background: transparent;
-  border: 1px solid var(--gold);
-  border-radius: var(--radius-sm);
+.beacon-card__time {
+  margin-left: auto;
+  color: var(--paper-faint);
+  font-variant-numeric: tabular-nums;
 }

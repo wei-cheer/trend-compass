@@ -1,43 +1,58 @@
-/* 探针状态卡 */
+/* 探针状态：一条细状态条（8px 圆点 + 单行文字） */
 .probe-card {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 96px;
-  padding: var(--space-6);
+  gap: 10px;
+  min-height: 0;
+  padding: 10px 16px;
   background: var(--ink-surface);
   border: 1px solid var(--ink-line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  border-radius: 10px;
+  box-shadow: none;
 }
 
 .probe-card p {
   margin: 0;
-  line-height: var(--lh-base);
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
 }
 
 .probe-card__dot {
   flex: none;
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--paper-dim);
+  width: 8px;
+  height: 8px;
+  border: none;
   border-radius: 50%;
   background: transparent;
 }
 
-/* 加载态：琥珀点脉冲 */
-.probe-card--loading {
-  border-color: var(--ink-line);
+/* 在线态：青瓷点 + 外圈光晕 */
+.probe-card--online .probe-card__dot {
+  background: var(--celadon);
+  box-shadow: 0 0 0 3px rgba(63, 122, 98, 0.15);
 }
 
+.probe-card--online p {
+  color: var(--paper-soft);
+}
+
+/* 加载态：琥珀点脉冲 */
 .probe-card--loading .probe-card__dot {
-  border-color: var(--warn);
   background: var(--warn);
   animation: probe-pulse 1.2s ease-in-out infinite;
 }
 
 .probe-card--loading p {
   color: var(--warn);
+}
+
+/* 不可达态：朱砂点 + 朱砂文字（取消旧的大字号加粗） */
+.probe-card--unreachable .probe-card__dot {
+  background: var(--cinnabar);
+}
+
+.probe-card--unreachable p {
+  color: var(--cinnabar);
 }
 
 @keyframes probe-pulse {
@@ -48,35 +63,4 @@
   50% {
     opacity: 0.35;
   }
-}
-
-/* 在线态：青瓷边 + 青瓷实心点 */
-.probe-card--online {
-  border-color: var(--celadon);
-}
-
-.probe-card--online .probe-card__dot {
-  border-color: var(--celadon);
-  background: var(--celadon);
-}
-
-.probe-card--online p {
-  color: var(--celadon);
-}
-
-/* 不可达态：朱砂边 + 朱砂实心点 + 21px 加粗大字（3.26:1 仅大字号可用） */
-.probe-card--unreachable {
-  border-color: var(--cinnabar);
-}
-
-.probe-card--unreachable .probe-card__dot {
-  border-color: var(--cinnabar);
-  background: var(--cinnabar);
-}
-
-.probe-card--unreachable p {
-  color: var(--danger);
-  font-size: var(--fs-h2);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-tight);
 }

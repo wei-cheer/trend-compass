@@ -1,161 +1,150 @@
 /* 关键词监控区 */
 .watchterm-board {
-  margin-top: var(--space-8);
+  margin-top: 0;
 }
 
-.watchterm-board__title {
-  margin: 0 0 var(--space-4);
-  color: var(--gold);
-  font-size: var(--fs-h3);
-  font-weight: var(--fw-bold);
-  letter-spacing: 0.04em;
-}
-
+/* 表单：轻卡片 */
 .watchterm-form {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.watchterm-form__input,
-.watchterm-form__aliases,
-.watchterm-form__select {
-  padding: var(--space-2) var(--space-3);
-  color: var(--paper);
-  font-size: var(--fs-body);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 12px 16px;
   background: var(--ink-surface);
   border: 1px solid var(--ink-line);
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
 }
 
 .watchterm-form__input {
-  flex: 1 1 200px;
+  flex: 1 1 170px;
   min-width: 0;
-}
-
-.watchterm-form__input::placeholder {
-  color: var(--paper-dim);
 }
 
 .watchterm-form__aliases {
-  flex: 0 1 220px;
+  flex: 0 1 190px;
   min-width: 0;
 }
 
-.watchterm-form__aliases::placeholder {
-  color: var(--paper-dim);
-}
-
-.watchterm-form__submit {
-  padding: var(--space-2) var(--space-4);
-  color: var(--ink-surface);
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
-  background: var(--gold);
-  border: 1px solid var(--gold);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-/* 浅底上金底按钮改为压暗提对比（原先的 brightness(1.08) 是深底假设） */
-.watchterm-form__submit:hover {
-  filter: brightness(0.92);
-}
-
+/* 次按钮：白底细边，hover 朱砂文字 + 淡朱砂边 */
 .watchterm-form__expand {
-  padding: var(--space-2) var(--space-4);
-  color: var(--paper);
-  font-size: var(--fs-body);
-  background: transparent;
+  height: 30px;
+  padding: 0 12px;
+  color: var(--paper-dim);
+  font-family: inherit;
+  font-size: 12.5px;
+  background: var(--ink-surface);
   border: 1px solid var(--ink-line);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .watchterm-form__expand:hover {
-  border-color: var(--gold);
-  color: var(--gold);
+  color: var(--cinnabar);
+  border-color: var(--cinnabar-line);
 }
 
 .watchterm-form__expand:disabled {
   opacity: 0.5;
-  cursor: not-allowed;
+  cursor: default;
 }
 
 .watchterm-board__error {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 10px;
   color: var(--danger);
-  font-size: var(--fs-caption);
+  font-size: 12.5px;
 }
 
+/* 关键词清单：同款白纸列表 */
 .watchterm-item {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
+  gap: 6px 12px;
+  padding: 12px 18px;
   background: var(--ink-surface);
-  border: 1px solid var(--ink-line);
-  border-radius: var(--radius-md);
+  border-left: 1px solid var(--ink-line);
+  border-right: 1px solid var(--ink-line);
+  border-bottom: 1px solid var(--ink-line-soft);
 }
 
-.watchterm-item + .watchterm-item {
-  margin-top: var(--space-3);
+.watchterm-item:first-of-type {
+  border-top: 1px solid var(--ink-line);
+  border-radius: 12px 12px 0 0;
 }
 
-/* 停用态：整体降透明度，朱砂提示 */
-.watchterm-item--off {
-  opacity: 0.55;
-  border-color: var(--cinnabar);
+.watchterm-item:last-of-type {
+  border-radius: 0 0 12px 12px;
+}
+
+.watchterm-item:first-of-type:last-of-type {
+  border-radius: 12px;
 }
 
 .watchterm-item__main {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
   align-items: baseline;
+  gap: 4px 10px;
 }
 
 .watchterm-item__text {
   color: var(--paper);
-  font-size: var(--fs-body);
-  font-weight: var(--fw-bold);
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
 
 .watchterm-item__aliases {
-  color: var(--paper-dim);
-  font-size: var(--fs-caption);
+  color: var(--paper-faint);
+  font-size: 12px;
 }
 
+/* 分类：淡朱砂胶囊 */
 .watchterm-item__category {
-  color: var(--celadon);
-  font-size: var(--fs-caption);
+  padding: 1px 8px;
+  color: var(--cinnabar);
+  font-size: 11px;
+  background: var(--cinnabar-bg);
+  border-radius: var(--radius-pill);
 }
 
 .watchterm-item__actions {
   display: flex;
-  gap: var(--space-2);
+  align-items: center;
+  gap: 2px;
 }
 
+/* 停用 / 删除：无边框文字按钮 */
 .watchterm-item__toggle,
 .watchterm-item__remove {
-  padding: var(--space-1) var(--space-3);
-  color: var(--paper);
-  font-size: var(--fs-caption);
+  padding: 3px 8px;
+  color: var(--paper-dim);
+  font-family: inherit;
+  font-size: 12px;
   background: transparent;
-  border: 1px solid var(--ink-line);
-  border-radius: var(--radius-sm);
+  border: none;
+  border-radius: 5px;
   cursor: pointer;
 }
 
 .watchterm-item__toggle:hover {
-  color: var(--gold);
-  border-color: var(--gold);
+  color: var(--cinnabar);
+  background: var(--cinnabar-bg);
 }
 
 .watchterm-item__remove:hover {
-  color: var(--cinnabar);
-  border-color: var(--cinnabar);
+  color: var(--danger);
+  background: var(--cinnabar-bg);
+}
+
+/* 停用态：整体减淡 + 文字删除线，去掉旧朱砂边框 */
+.watchterm-item--off {
+  opacity: 0.6;
+}
+
+.watchterm-item--off .watchterm-item__text {
+  text-decoration: line-through;
+  text-decoration-color: var(--paper-ghost);
 }

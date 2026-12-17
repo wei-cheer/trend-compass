@@ -20,7 +20,6 @@
   --ink-surface: #FFFFFF;
   --ink-line: #E4E1DB;
   --cinnabar: #A63A2A;
-  --cinnabar-hover: #BF4A36;
   --cinnabar-active: #8A2E20;
   --gold: #8A6B3F;
   --paper: #1D1B18;
@@ -28,33 +27,38 @@
   --celadon: #3F7A62;
   --warn: #A96A1F;
   --danger: #A83226;
+  /* Step 29 新增：淡墨层级与浅底（列表分隔、次/极次文字、hover 底、各类胶囊底） */
+  /* --ink-line-soft 列表行分隔线、章节标横线、面板内部横线 */
+  /* --paper-soft   输入框文字、理由正文、急报历史链接、探针在线文字 */
+  /* --paper-faint  标签/时间/元信息文字、次要按钮文字 */
+  /* --paper-ghost  占位符、模型名、品牌副标、极次要文字、输入框 hover 边 */
+  /* --surface-hover 卡片/导航/排序 hover 底、理由块底 */
+  /* --cinnabar-bg  徽章/分类/命中标签/冲突条/删除 hover 的淡朱砂底 */
+  /* --cinnabar-line 冲突条描边、次按钮 hover 边 */
+  /* --gold-bg      「重要：高」徽章底 */
+  /* --celadon-bg   「AI 判定：真实」「重要：中」徽章底 */
+  /* --celadon-deep 青瓷底上的深青文字（徽章/判定） */
+  /* --neutral-bg   相关度/低/来源/降级 徽章与标签底 */
+  --ink-line-soft: #EFECE7;
+  --paper-soft: #4A463F;
+  --paper-faint: #8C867B;
+  --paper-ghost: #A39D93;
+  --surface-hover: #FAF9F6;
+  --cinnabar-bg: #FBF1EE;
+  --cinnabar-line: #EBD3CC;
+  --gold-bg: #F7F2E9;
+  --celadon-bg: #EEF4F0;
+  --celadon-deep: #2F6B54;
+  --neutral-bg: #F3F1ED;
 
-  /* 字体：正文衬线 + 标题层级字号 / 字重 / 行高 */
-  /* --font-family 全站唯一字体栈（标题、正文、表单控件共用） */
+  /* 字体：全站唯一字体栈（标题、正文、表单控件共用），字号行距直接写 px */
   --font-family: Georgia, 'Songti SC', 'SimSun', 'Noto Serif SC', serif;
-  --fs-h1: 24px;
-  --fs-h2: 21px;
-  --fs-h3: 18px;
-  --fs-body: 16px;
-  --fs-caption: 14px;
-  --fw-normal: 400;
-  --fw-bold: 700;
-  --lh-base: 1.6;
-  --lh-tight: 1.2;
-
-  /* 间距：4px 基准 */
-  /* --space-1..4 用于控件内边距与元素间隙，--space-6/8/12 用于卡片内边距与区块留白 */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-12: 48px;
 
   /* 圆角与阴影：水墨风克制 */
   /* --radius-sm 小控件（按钮 / 输入框 / 徽章），--radius-md 卡片与面板 */
-  --radius-sm: 2px;
-  --radius-md: 4px;
+  /* --radius-pill 所有胶囊徽章与标签 */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
   --shadow-card: 0 2px 12px rgba(30, 25, 20, 0.06);
 }

@@ -25,6 +25,7 @@ export default function App() {
           <span className="compass__brand-name">热点罗盘</span>
           <span className="compass__brand-sub">三国热点 Agent</span>
         </div>
+        <div className="compass__nav-group">工作台</div>
         <nav className="compass__nav" aria-label="板块导航">
           <a className="compass__nav-item" href="#section-flare">
             烽火急报
@@ -42,6 +43,7 @@ export default function App() {
       </aside>
       <div className="compass__content">
         <header className="compass__header">
+          <div className="compass__eyebrow">TREND COMPASS · 三国热点聚合</div>
           <h1 className="compass__title">热点罗盘</h1>
           <p className="compass__subtitle">多源热点聚合 · 作战沙盘</p>
         </header>

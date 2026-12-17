@@ -1,55 +1,48 @@
-/* Step 20: 冲突处理条 */
+/* Step 20: 冲突处理条（淡朱砂提示条） */
 .watchterm-board__conflict {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  margin: 0 0 var(--space-3);
-  border: 1px solid var(--gold);
-  border-radius: var(--radius-sm);
-  background: color-mix(in oklab, var(--gold) 12%, transparent);
+  gap: 8px 12px;
+  margin: 0 0 10px;
+  padding: 10px 16px;
+  background: var(--cinnabar-bg);
+  border: 1px solid var(--cinnabar-line);
+  border-radius: 10px;
 }
 
 .watchterm-board__conflict-text {
-  margin: 0;
   flex: 1 1 240px;
+  margin: 0;
   color: var(--paper);
-  font-size: var(--fs-body);
+  font-size: 13px;
 }
 
 .watchterm-board__conflict-actions {
   display: flex;
-  gap: var(--space-2);
+  gap: 6px;
 }
 
-.watchterm-board__conflict-confirm,
+/* 确认：走主按钮体系（朱砂实心），高度收到 28px */
+.watchterm-board__conflict-confirm {
+  height: 28px;
+  padding: 0 14px;
+}
+
+/* 取消：无边框文字按钮 */
 .watchterm-board__conflict-cancel {
-  padding: var(--space-2) var(--space-4);
-  font-size: var(--fs-body);
+  height: 28px;
+  padding: 0 12px;
+  color: var(--paper-dim);
+  font-family: inherit;
+  font-size: 12.5px;
+  background: transparent;
+  border: none;
   border-radius: var(--radius-sm);
-  border: 1px solid transparent;
   cursor: pointer;
 }
 
-.watchterm-board__conflict-confirm {
-  background: var(--gold);
-  border-color: var(--gold);
-  color: var(--ink-surface);
-  font-weight: var(--fw-bold);
-}
-
-/* 浅底上金底按钮改为压暗提对比（原先的 brightness(1.08) 是深底假设） */
-.watchterm-board__conflict-confirm:hover {
-  filter: brightness(0.92);
-}
-
-.watchterm-board__conflict-cancel {
-  background: transparent;
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
 .watchterm-board__conflict-cancel:hover {
-  background: color-mix(in oklab, var(--gold) 10%, transparent);
+  color: var(--paper);
+  background: rgba(30, 25, 20, 0.05);
 }

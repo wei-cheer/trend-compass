@@ -56,8 +56,10 @@ const defined = new Map(); // 变量名 -> 首次出现的 文件:行:列
 const referenced = new Map(); // 变量名 -> 首次出现的 文件:行:列
 
 for (const { file, text } of files) {
-  for (const match of text.matchAll(/(--[A-Za-z0-9_-]+)\s*:/g)) {
-    if (!defined.has(match[1])) defined.set(match[1], `${file}:${position(text, match.index)}`);
+  // 只认「声明位置」的自定义属性：必须以行首 / { / ; / 空白开头，
+  // 避免把 .foo__bar--active:hover 这类 BEM 修饰符选择器误判成变量定义。
+  for (const match of text.matchAll(/(?:^|[;{\s])(--[A-Za-z0-9_-]+)\s*:/g)) {
+    if (!defined.has(match[1])) defined.set(match[1], `${file}:${position(text, match.index + match[0].indexOf('--'))}`);
   }
   for (const match of text.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)) {
     if (!referenced.has(match[1])) referenced.set(match[1], `${file}:${position(text, match.index)}`);

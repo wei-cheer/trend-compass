@@ -1,128 +1,173 @@
-/* ====== Step 18: 卡片"一眼值不值"展示（相对时间 / AI 徽章 / 理由折叠） ====== */
+/* ====== Step 18: 卡片"一眼值不值"展示（AI 徽章 / 命中标签 / 理由折叠） ====== */
 
 /* 徽章行：AI 判定 + 重要性 + 相关度，缺失项不渲染 */
 .beacon-card__badges {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: baseline;
-  margin: var(--space-2) 0 0;
-  font-size: var(--fs-caption);
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 
+/* AI 判定：青瓷底深青字胶囊 */
 .beacon-card__verdict {
-  color: var(--gold);
-  font-weight: var(--fw-bold);
+  padding: 1px 9px;
+  color: var(--celadon-deep);
+  font-weight: 400;
+  font-size: 11.5px;
+  background: var(--celadon-bg);
+  border-radius: var(--radius-pill);
 }
 
-/* 存疑：朱砂警示 */
+/* 存疑：朱砂胶囊 */
 .beacon-card__verdict--warn {
-  color: var(--cinnabar-hover);
+  color: var(--cinnabar);
+  background: var(--cinnabar-bg);
 }
 
-/* 降级：不靠颜色，改虚线左边框 */
+/* 降级：不靠颜色，用虚线描边（虚线保留） */
 .beacon-card__verdict--degraded {
   color: var(--paper-dim);
-  font-weight: var(--fw-normal);
-  border-bottom: 1px dashed var(--paper-dim);
+  font-weight: 400;
+  background: var(--neutral-bg);
+  border: 1px dashed var(--ink-line);
+  border-radius: var(--radius-pill);
 }
 
-/* 通用小徽章：描边不填充，克制 */
+/* 通用小徽章：中性底胶囊 */
 .beacon-badge {
-  padding: 0 var(--space-2);
-  font-size: var(--fs-caption);
-  line-height: var(--lh-tight);
-  border: 1px solid var(--ink-line);
-  border-radius: var(--radius-sm);
+  padding: 1px 9px;
+  color: var(--paper-dim);
+  font-size: 11.5px;
+  line-height: 1.5;
+  background: var(--neutral-bg);
+  border: none;
+  border-radius: var(--radius-pill);
 }
 
 .beacon-badge--urgent {
-  color: var(--cinnabar-hover);
-  border-color: var(--cinnabar);
+  color: var(--cinnabar);
+  background: var(--cinnabar-bg);
 }
 
 .beacon-badge--high {
   color: var(--gold);
-  border-color: var(--gold);
+  background: var(--gold-bg);
 }
 
 .beacon-badge--medium {
-  color: var(--celadon);
-  border-color: var(--celadon);
+  color: var(--celadon-deep);
+  background: var(--celadon-bg);
 }
 
 .beacon-badge--low {
   color: var(--paper-dim);
-  border-color: var(--ink-line);
+  background: var(--neutral-bg);
 }
 
 .beacon-badge--relevance {
   color: var(--paper-dim);
-  border-color: var(--ink-line);
+  background: var(--neutral-bg);
 }
 
-/* 理由区：左侧金线，与旧 .beacon-audit 视觉一致 */
+/* 命中关键词：淡朱砂胶囊 */
+.beacon-card__tags {
+  margin: 7px 0 0;
+}
+
+.beacon-match-tag {
+  display: inline-block;
+  padding: 1px 9px;
+  color: var(--cinnabar);
+  font-size: 11.5px;
+  line-height: 1.5;
+  background: var(--cinnabar-bg);
+  border: none;
+  border-radius: var(--radius-pill);
+}
+
+/* 审核理由：默认无边框；有理由正文时淡底 + 左 2px 金线 */
 .beacon-card__audit {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
   align-items: baseline;
-  margin: var(--space-2) 0 0;
-  padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--gold);
+  gap: 4px 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  border-left: none;
+}
+
+.beacon-card__audit:has(.beacon-card__reason) {
+  padding: 8px 12px;
+  background: var(--surface-hover);
+  border-left: 2px solid var(--gold);
+  border-radius: 0 6px 6px 0;
 }
 
 .beacon-card__reason {
   flex: 1 1 auto;
   margin: 0;
-  color: var(--paper);
-  font-size: var(--fs-caption);
-  line-height: var(--lh-base);
+  color: var(--paper-soft);
+  font-size: 13px;
+  line-height: 1.7;
 }
 
 .beacon-card__toggle {
-  padding: 0 var(--space-2);
-  color: var(--gold);
+  flex: none;
+  padding: 0 2px;
+  color: var(--cinnabar);
   font-family: inherit;
-  font-size: var(--fs-caption);
+  font-size: 12px;
   background: transparent;
-  border: 1px solid var(--ink-line);
-  border-radius: var(--radius-sm);
+  border: none;
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
 }
 
 .beacon-card__toggle:hover {
-  color: var(--paper);
-  border-color: var(--gold);
+  text-decoration: underline;
 }
 
-/* 一键展开/折叠：工具栏与审核面板之间的独立操作行 */
+.beacon-audit__model {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  color: var(--paper-ghost);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* 一键展开/折叠：右下角文字按钮 */
 .beacon-board__actions {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: var(--space-3);
+  margin: 0 2px 8px;
 }
 
 .beacon-board__expand-all {
-  padding: var(--space-1) var(--space-3);
+  padding: 2px 4px;
   color: var(--paper-dim);
   font-family: inherit;
-  font-size: var(--fs-caption);
+  font-size: 12.5px;
   background: transparent;
-  border: 1px solid var(--ink-line);
-  border-radius: var(--radius-sm);
+  border: none;
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .beacon-board__expand-all:hover:not(:disabled) {
-  color: var(--gold);
-  border-color: var(--gold);
+  color: var(--cinnabar);
 }
 
 /* 无任何可展开理由时置灰，不外显为可点 */
 .beacon-board__expand-all:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.beacon-board__hint {
+  margin: 4px 0;
+  color: var(--paper-faint);
+  font-size: 13px;
 }

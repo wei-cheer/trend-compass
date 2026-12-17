@@ -106,6 +106,44 @@ export default function BeaconBoard(props: BeaconBoardProps): ReactElement {
         {/* Step 21: 相关度滤除提示 —— 独立组件，SSR 友好 */}
         <SweepFilteredHint filtered={filteredCount} />
       </div>
+      <div className="audit-panel">
+        <label className="audit-panel__label" htmlFor="audit-model">
+          审核模型
+        </label>
+        <select
+          id="audit-model"
+          className="audit-panel__select"
+          value={selectedModel}
+          onChange={(event) => handleModelChange(event.target.value)}
+        >
+          {MODEL_PRESETS.map((preset) => (
+            <option key={preset.value} value={preset.value}>
+              {preset.label}
+            </option>
+          ))}
+          <option value={CUSTOM_MODEL}>自定义模型 ID</option>
+        </select>
+        {selectedModel === CUSTOM_MODEL && (
+          <>
+            <input
+              className="audit-panel__input"
+              type="text"
+              value={customModel}
+              placeholder="粘贴完整模型 ID"
+              onChange={(event) => setCustomModel(event.target.value)}
+            />
+            <button
+              className="audit-panel__button"
+              type="button"
+              onClick={() => void runSweep(currentModelArg())}
+            >
+              审核
+            </button>
+          </>
+        )}
+        {auditModel && <span className="audit-panel__current">本次模型：{auditModel}</span>}
+        <p className="audit-panel__hint">完整模型名称从硅基流动模型广场复制</p>
+      </div>
       {/* Step 17: 筛选排序工具栏 —— 常驻渲染（SSR 锁 className） */}
       <div className="beacon-toolbar">
         <div className="beacon-toolbar__sorts">
@@ -207,44 +245,6 @@ export default function BeaconBoard(props: BeaconBoardProps): ReactElement {
         >
           {allExpanded ? '折叠全部理由' : '展开全部理由'}
         </button>
-      </div>
-      <div className="audit-panel">
-        <label className="audit-panel__label" htmlFor="audit-model">
-          审核模型
-        </label>
-        <select
-          id="audit-model"
-          className="audit-panel__select"
-          value={selectedModel}
-          onChange={(event) => handleModelChange(event.target.value)}
-        >
-          {MODEL_PRESETS.map((preset) => (
-            <option key={preset.value} value={preset.value}>
-              {preset.label}
-            </option>
-          ))}
-          <option value={CUSTOM_MODEL}>自定义模型 ID</option>
-        </select>
-        {selectedModel === CUSTOM_MODEL && (
-          <>
-            <input
-              className="audit-panel__input"
-              type="text"
-              value={customModel}
-              placeholder="粘贴完整模型 ID"
-              onChange={(event) => setCustomModel(event.target.value)}
-            />
-            <button
-              className="audit-panel__button"
-              type="button"
-              onClick={() => void runSweep(currentModelArg())}
-            >
-              审核
-            </button>
-          </>
-        )}
-        {auditModel && <span className="audit-panel__current">本次模型：{auditModel}</span>}
-        <p className="audit-panel__hint">完整模型名称从硅基流动模型广场复制</p>
       </div>
       {beacons === null && <p className="beacon-board__hint">热点加载中…</p>}
       {beacons !== null && snapshotFailed && <p className="beacon-board__hint">巡检数据拉取失败</p>}

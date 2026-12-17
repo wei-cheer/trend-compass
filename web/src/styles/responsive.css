@@ -1,8 +1,9 @@
-/* 响应式：≤900px 侧栏收成顶部横条、内容区单列；≤375px 再收窄内边距 */
+/* 响应式：≤900px 侧栏收成顶部横条、内容区单列；≤420px 再收窄内边距 */
 @media (max-width: 900px) {
   .compass {
     grid-template-columns: 1fr;
-    padding: var(--space-6) var(--space-4);
+    gap: 16px;
+    padding: 16px;
   }
 
   .compass__sidebar {
@@ -10,25 +11,72 @@
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
-    border-right: none;
-    border-bottom: 1px solid var(--ink-line);
+    gap: 6px 14px;
+    min-height: 0;
+    padding: 12px 14px;
+  }
+
+  .compass__brand {
+    padding: 0;
+  }
+
+  .compass__brand-sub {
+    display: none;
+  }
+
+  .compass__nav-group {
+    display: none;
   }
 
   .compass__nav {
     flex-direction: row;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: 2px;
+  }
+
+  .compass__nav-item {
+    padding: 6px 10px;
+  }
+
+  .compass__nav-item::before {
+    display: none;
   }
 
   .compass__token {
     margin-top: 0;
+    margin-left: auto;
+    padding: 6px 4px;
+  }
+
+  .compass__title {
+    font-size: 22px;
+  }
+
+  .beacon-toolbar__sorts {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .beacon-card__time {
+    margin-left: 0;
   }
 }
 
-@media (max-width: 375px) {
+@media (max-width: 420px) {
   .compass {
-    padding: var(--space-4);
+    padding: 12px;
+  }
+
+  .flare-alert {
+    padding: 14px 16px 10px;
+  }
+
+  .beacon-card {
+    padding: 12px 14px;
+  }
+
+  .watchterm-item {
+    padding: 10px 14px;
   }
 }
 

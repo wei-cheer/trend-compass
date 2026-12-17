@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>热点罗盘 · Step 29 新 UI 预览（淡墨 · 宣白 · 宣红）</title>
+<style>
+/* ============================================================
+   Step 29 组件 UI 改版 · 静态预览稿
+   - 页面骨架与类名沿用 Step 28 现状（compass / compass__sidebar ...）
+   - 数据：stzb / hackernews 取自 2026-12-17 真实快照；
+     带「AI 判定 / 重要 / 相关度 / 理由 / 命中词」的条目为示例审核数据
+   - 新增类：compass__eyebrow（页头小字）、compass__nav-group（侧栏小标题）
+   ============================================================ */
+
+:root {
+  --ink-bg: #F5F5F3;
+  --surface: #FFFFFF;
+  --line: #E4E1DB;
+  --line-soft: #EFECE7;
+  --paper: #1D1B18;
+  --paper-dim: #6E685E;
+  --paper-faint: #8C867B;
+  --paper-ghost: #A39D93;
+  --cinnabar: #A63A2A;
+  --cinnabar-dark: #8A2E20;
+  --cinnabar-bg: #FBF1EE;
+  --cinnabar-line: #EBD3CC;
+  --gold: #8A6B3F;
+  --gold-bg: #F7F2E9;
+  --celadon: #3F7A62;
+  --celadon-bg: #EEF4F0;
+  --warn: #A96A1F;
+  --neutral-bg: #F3F1ED;
+  --radius: 12px;
+  --radius-sm: 6px;
+  --font: Georgia, 'Songti SC', 'SimSun', 'Noto Serif SC', serif;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--ink-bg);
+  color: var(--paper);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 水墨底纹：右下固定，不挡点击，只在卡片外留白可见 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url('ink-mountain.png') right -60px bottom -40px / min(560px, 60vw) no-repeat;
+  opacity: 0.12;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#root { position: relative; z-index: 1; }
+
+/* ============ 外壳：侧栏 + 内容区 ============ */
+
+.compass {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 32px 56px;
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+/* 侧栏：一张竖幅宣纸（白底、细边、圆角），桌面端吸附 */
+.compass__sidebar {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: calc(100vh - 48px);
+  padding: 22px 14px 16px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #ECEAE5;
+  border-radius: 14px;
+}
+
+.compass__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 4px;
+}
+
+.compass__seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1;
+  background: var(--cinnabar);
+  border-radius: 5px;
+}
+
+.compass__brand-name {
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+.compass__brand-sub {
+  flex-basis: 100%;
+  padding-left: 42px;
+  margin-top: -6px;
+  color: var(--paper-ghost);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+/* 侧栏分组小标（新增，可选） */
+.compass__nav-group {
+  padding: 0 10px 6px;
+  margin-top: 22px;
+  color: var(--paper-ghost);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+
+.compass__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.compass__nav-item {
+  position: relative;
+  padding: 8px 10px 8px 14px;
+  color: var(--paper-dim);
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  border-radius: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.compass__nav-item::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 3px;
+  height: 13px;
+  margin-top: -6.5px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+
+.compass__nav-item:hover,
+.compass__nav-item:focus-visible {
+  color: var(--paper);
+  background: #F7F6F2;
+}
+
+.compass__nav-item:hover::before,
+.compass__nav-item:focus-visible::before {
+  background: var(--cinnabar);
+}
+
+.compass__token {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 6px 6px 2px;
+  color: var(--paper-ghost);
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.compass__token:hover { color: var(--cinnabar); }
+
+.compass__content {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+/* 页头：小字 eyebrows + 大字标题 + 副标，去掉旧的朱砂粗竖线 */
+.compass__header { padding: 2px 2px 0; }
+
+.compass__eyebrow {
+  color: var(--paper-faint);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+}
+
+.compass__title {
+  margin: 8px 0 0;
+  color: var(--paper);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0.1em;
+}
+
+.compass__subtitle {
+  margin: 7px 0 0;
+  color: var(--paper-dim);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+/* ============ 三块板块共用的「章节标」 ============ */
+.flare-alert__title,
+.beacon-board__title,
+.watchterm-board__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+.flare-alert__title::before,
+.beacon-board__title::before,
+.watchterm-board__title::before {
+  content: '';
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--cinnabar);
+}
+
+.flare-alert__title::after,
+.beacon-board__title::after,
+.watchterm-board__title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line-soft);
+}
+
+/* ============ 烽火急报 ============ */
+
+.flare-alert {
+  padding: 16px 20px 12px;
+  background: var(--surface);
+  border: 1px solid #EDEAE4;
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(30, 25, 20, 0.03);
+}
+
+.flare-alert__title { color: var(--cinnabar); }
+
+.flare-alert__link {
+  display: inline-block;
+  color: var(--paper);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.flare-alert__link:hover { color: var(--cinnabar); }
+
+.flare-alert__terms {
+  margin: 6px 0 0;
+  color: var(--paper-dim);
+  font-size: 12px;
+}
+
+.flare-alert__verdict {
+  margin: 4px 0 0;
+  color: var(--celadon);
+  font-size: 12.5px;
+}
+
+.flare-alert__verdict--warn { color: var(--cinnabar); }
+
+.flare-alert__empty {
+  margin: 4px 0;
+  color: var(--paper-faint);
+  font-size: 13px;
+}
+
+.flare-alert__list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line-soft);
+}
+
+.flare-alert__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 7px 0;
+}
+
+.flare-alert__item + .flare-alert__item { border-top: 1px solid var(--line-soft); }
+
+.flare-alert__time {
+  flex: none;
+  color: var(--paper-ghost);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.flare-alert__item a {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #3F3A33;
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.flare-alert__item a:hover { color: var(--cinnabar); }
+
+.flare-alert__item-terms {
+  flex: none;
+  color: var(--paper-ghost);
+  font-size: 12px;
+}
+
+/* ============ 探针状态：一条细状态条 ============ */
+
+.probe-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px 16px;
+  background: var(--surface);
+  border: 1px solid #EDEAE4;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.probe-card p {
+  margin: 0;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+}
+
+.probe-card__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.probe-card--online .probe-card__dot {
+  background: var(--celadon);
+  box-shadow: 0 0 0 3px rgba(63, 122, 98, 0.15);
+}
+
+.probe-card--online p { color: #4A463F; }
+
+.probe-card--loading .probe-card__dot {
+  background: var(--warn);
+  animation: probe-pulse 1.2s ease-in-out infinite;
+}
+
+.probe-card--loading p { color: var(--warn); }
+
+.probe-card--unreachable .probe-card__dot { background: var(--cinnabar); }
+
+.probe-card--unreachable p { color: var(--cinnabar); }
+
+@keyframes probe-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* ============ 通用轻控件（select / input / 按钮） ============ */
+
+.sweep-panel__select,
+.audit-panel__select,
+.audit-panel__input,
+.beacon-toolbar__select,
+.watchterm-form__input,
+.watchterm-form__aliases,
+.watchterm-form__select {
+  height: 30px;
+  padding: 0 9px;
+  color: #3F3A33;
+  font-family: inherit;
+  font-size: 12.5px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sweep-panel__select:hover,
+.audit-panel__select:hover,
+.audit-panel__input:hover,
+.beacon-toolbar__select:hover,
+.watchterm-form__input:hover,
+.watchterm-form__aliases:hover,
+.watchterm-form__select:hover { border-color: #CFCBC2; }
+
+.sweep-panel__select:focus,
+.audit-panel__select:focus,
+.audit-panel__input:focus,
+.beacon-toolbar__select:focus,
+.watchterm-form__input:focus,
+.watchterm-form__aliases:focus,
+.watchterm-form__select:focus {
+  border-color: var(--cinnabar);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(166, 58, 42, 0.1);
+}
+
+.watchterm-form__input::placeholder,
+.watchterm-form__aliases::placeholder,
+.beacon-toolbar__select::placeholder { color: var(--paper-ghost); }
+
+/* 主按钮：朱砂实心（巡检 / 添加 / 更新别名） */
+.sweep-panel__button,
+.watchterm-form__submit,
+.watchterm-board__conflict-confirm,
+.audit-panel__button {
+  height: 30px;
+  padding: 0 15px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  background: var(--cinnabar);
+  border: 1px solid var(--cinnabar);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.sweep-panel__button:hover,
+.watchterm-form__submit:hover,
+.watchterm-board__conflict-confirm:hover,
+.audit-panel__button:hover {
+  background: var(--cinnabar-dark);
+  border-color: var(--cinnabar-dark);
+}
+
+.sweep-panel__button:disabled { opacity: 0.55; cursor: default; }
+
+/* ============ 巡检控制区：sweep-panel + audit-panel ============ */
+
+.beacon-board { margin-top: 0; }
+
+.sweep-panel,
+.audit-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border: 1px solid #EDEAE4;
+}
+
+.sweep-panel {
+  margin-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  border-bottom: none;
+}
+
+.audit-panel {
+  margin-bottom: 10px;
+  border-radius: 0 0 10px 10px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.sweep-panel__label,
+.audit-panel__label {
+  color: var(--paper-faint);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.sweep-panel__time,
+.sweep-panel__history,
+.sweep-panel__filtered,
+.audit-panel__current {
+  color: var(--paper-faint);
+  font-size: 12px;
+}
+
+.audit-panel__hint {
+  margin: 0;
+  color: var(--paper-ghost);
+  font-size: 11.5px;
+}
+
+.audit-panel__input { width: 180px; }
+
+/* ============ 筛选排序工具栏：排序改「文字 tab」 ============ */
+
+.beacon-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+  padding: 6px 12px 6px 8px;
+  background: var(--surface);
+  border: 1px solid #EDEAE4;
+  border-radius: 10px;
+}
+
+.beacon-toolbar__sorts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  padding-right: 10px;
+  margin-right: 2px;
+  border-right: 1px solid var(--line-soft);
+}
+
+.beacon-toolbar__sort {
+  padding: 6px 9px;
+  color: var(--paper-dim);
+  font-family: inherit;
+  font-size: 12.5px;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.beacon-toolbar__sort:hover {
+  color: var(--paper);
+  background: #F7F6F2;
+}
+
+.beacon-toolbar__sort--active {
+  color: var(--cinnabar);
+  font-weight: 500;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 -2px 0 var(--cinnabar);
+}
+
+.beacon-toolbar__sort--active:hover { background: transparent; }
+
+.beacon-toolbar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+
+.beacon-toolbar__reset {
+  padding: 4px 6px;
+  color: var(--paper-faint);
+  font-family: inherit;
+  font-size: 12.5px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.beacon-toolbar__reset:hover { color: var(--cinnabar); }
+
+/* 展开/折叠全部理由：文字按钮 */
+.beacon-board__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 2px 8px;
+}
+
+.beacon-board__expand-all {
+  padding: 2px 4px;
+  color: var(--paper-dim);
+  font-family: inherit;
+  font-size: 12.5px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.beacon-board__expand-all:hover:not(:disabled) { color: var(--cinnabar); }
+
+.beacon-board__expand-all:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.beacon-board__hint {
+  margin: 4px 0;
+  color: var(--paper-faint);
+  font-size: 13px;
+}
+
+/* ============ 热点卡片：一张白纸列表，细分隔线代替一卡一框 ============ */
+
+.beacon-card {
+  padding: 14px 18px 13px;
+  background: var(--surface);
+  border-left: 1px solid #EDEAE4;
+  border-right: 1px solid #EDEAE4;
+  border-bottom: 1px solid var(--line-soft);
+  transition: background 0.15s ease;
+}
+
+.beacon-card:first-of-type {
+  border-top: 1px solid #EDEAE4;
+  border-radius: 12px 12px 0 0;
+}
+
+.beacon-card:last-of-type { border-radius: 0 0 12px 12px; }
+
+.beacon-card:first-of-type:last-of-type { border-radius: 12px; }
+
+.beacon-card:hover { background: #FCFBF9; }
+
+.beacon-card__title {
+  display: block;
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+.beacon-card__title:hover { color: var(--cinnabar); }
+
+/* 徽章行：胶囊、浅底深字 */
+.beacon-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.beacon-card__verdict {
+  padding: 1px 9px;
+  color: #2F6B54;
+  font-weight: 400;
+  font-size: 11.5px;
+  background: var(--celadon-bg);
+  border-radius: 999px;
+}
+
+.beacon-card__verdict--warn {
+  color: var(--cinnabar);
+  background: var(--cinnabar-bg);
+}
+
+/* 降级：不靠颜色，用虚线描边 */
+.beacon-card__verdict--degraded {
+  color: var(--paper-dim);
+  font-weight: 400;
+  background: var(--neutral-bg);
+  border: 1px dashed #D8D4CC;
+  border-radius: 999px;
+}
+
+.beacon-badge {
+  padding: 1px 9px;
+  color: var(--paper-dim);
+  font-size: 11.5px;
+  line-height: 1.5;
+  background: var(--neutral-bg);
+  border: none;
+  border-radius: 999px;
+}
+
+.beacon-badge--urgent { color: var(--cinnabar); background: var(--cinnabar-bg); }
+.beacon-badge--high { color: var(--gold); background: var(--gold-bg); }
+.beacon-badge--medium { color: var(--celadon); background: var(--celadon-bg); }
+.beacon-badge--low { color: var(--paper-dim); background: var(--neutral-bg); }
+.beacon-badge--relevance { color: var(--paper-dim); background: var(--neutral-bg); }
+
+/* 命中关键词：淡朱砂胶囊 */
+.beacon-card__tags { margin: 7px 0 0; }
+
+.beacon-match-tag {
+  display: inline-block;
+  padding: 1px 9px;
+  color: #8E3B2C;
+  font-size: 11.5px;
+  line-height: 1.5;
+  background: #FBF4F2;
+  border: none;
+  border-radius: 999px;
+}
+
+/* 审核理由：淡底 + 左侧金线 */
+.beacon-card__audit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  border-left: none;
+}
+
+.beacon-card__audit:has(.beacon-card__reason) {
+  padding: 8px 12px;
+  background: #FCFBF8;
+  border-left: 2px solid var(--gold);
+  border-radius: 0 6px 6px 0;
+}
+
+.beacon-card__reason {
+  flex: 1 1 auto;
+  margin: 0;
+  color: #4A463F;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.beacon-card__toggle {
+  flex: none;
+  padding: 0 2px;
+  color: var(--cinnabar);
+  font-family: inherit;
+  font-size: 12px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.beacon-card__toggle:hover { text-decoration: underline; }
+
+.beacon-audit__model {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  color: var(--paper-ghost);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* meta 行 */
+.beacon-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 10px 0 0;
+  color: var(--paper-faint);
+  font-size: 11.5px;
+}
+
+.beacon-card__source {
+  padding: 1px 8px;
+  color: var(--paper-dim);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  background: var(--neutral-bg);
+  border-radius: 999px;
+}
+
+.beacon-card__score { color: var(--paper-faint); }
+
+.beacon-card__time {
+  margin-left: auto;
+  color: #9A948A;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============ 关键词 · 监控清单 ============ */
+
+.watchterm-board { margin-top: 0; }
+
+.watchterm-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid #EDEAE4;
+  border-radius: 10px;
+}
+
+.watchterm-form__input { flex: 1 1 170px; min-width: 0; }
+.watchterm-form__aliases { flex: 0 1 190px; min-width: 0; }
+
+.watchterm-form__expand {
+  height: 30px;
+  padding: 0 12px;
+  color: var(--paper-dim);
+  font-family: inherit;
+  font-size: 12.5px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.watchterm-form__expand:hover {
+  color: var(--cinnabar);
+  border-color: var(--cinnabar-line);
+}
+
+.watchterm-form__expand:disabled { opacity: 0.5; cursor: default; }
+
+/* 冲突处理条：淡朱砂提示条 */
+.watchterm-board__conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+  padding: 10px 16px;
+  background: var(--cinnabar-bg);
+  border: 1px solid var(--cinnabar-line);
+  border-radius: 10px;
+}
+
+.watchterm-board__conflict-text {
+  flex: 1 1 240px;
+  margin: 0;
+  color: var(--paper);
+  font-size: 13px;
+}
+
+.watchterm-board__conflict-actions { display: flex; gap: 6px; }
+
+.watchterm-board__conflict-confirm { height: 28px; padding: 0 14px; }
+
+.watchterm-board__conflict-cancel {
+  height: 28px;
+  padding: 0 12px;
+  color: var(--paper-dim);
+  font-family: inherit;
+  font-size: 12.5px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.watchterm-board__conflict-cancel:hover {
+  color: var(--paper);
+  background: rgba(30, 25, 20, 0.05);
+}
+
+.watchterm-board__error {
+  margin: 0 0 10px;
+  color: var(--cinnabar);
+  font-size: 12.5px;
+}
+
+/* 关键词清单：同款白纸列表 */
+.watchterm-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 12px 18px;
+  background: var(--surface);
+  border-left: 1px solid #EDEAE4;
+  border-right: 1px solid #EDEAE4;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.watchterm-item:first-of-type {
+  border-top: 1px solid #EDEAE4;
+  border-radius: 12px 12px 0 0;
+}
+
+.watchterm-item:last-of-type { border-radius: 0 0 12px 12px; }
+
+.watchterm-item:first-of-type:last-of-type { border-radius: 12px; }
+
+.watchterm-item__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.watchterm-item__text {
+  color: var(--paper);
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.watchterm-item__aliases {
+  color: var(--paper-faint);
+  font-size: 12px;
+}
+
+.watchterm-item__category {
+  padding: 1px 8px;
+  color: var(--cinnabar);
+  font-size: 11px;
+  background: var(--cinnabar-bg);
+  border-radius: 999px;
+}
+
+.watchterm-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.watchterm-item__toggle,
+.watchterm-item__remove {
+  padding: 3px 8px;
+  color: var(--paper-dim);
+  font-family: inherit;
+  font-size: 12px;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.watchterm-item__toggle:hover {
+  color: var(--cinnabar);
+  background: var(--cinnabar-bg);
+}
+
+.watchterm-item__remove:hover {
+  color: var(--danger, #A83226);
+  background: #FBEFEC;
+}
+
+/* 停用态：整体减淡 + 文字划线 */
+.watchterm-item--off { opacity: 0.6; }
+
+.watchterm-item--off .watchterm-item__text {
+  text-decoration: line-through;
+  text-decoration-color: #B8B2A6;
+}
+
+/* 键盘焦点环（沿用 Step 28 批 3） */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--cinnabar);
+  outline-offset: 2px;
+}
+
+/* ============ 响应式 ============ */
+
+@media (max-width: 900px) {
+  .compass {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .compass__sidebar {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    min-height: 0;
+    padding: 12px 14px;
+  }
+
+  .compass__brand { padding: 0; }
+  .compass__brand-sub { display: none; }
+  .compass__nav-group { display: none; }
+
+  .compass__nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .compass__nav-item { padding: 6px 10px; }
+  .compass__nav-item::before { display: none; }
+
+  .compass__token {
+    margin-top: 0;
+    margin-left: auto;
+    padding: 6px 4px;
+  }
+
+  .compass__title { font-size: 22px; }
+
+  .beacon-toolbar__sorts {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .beacon-card__time { margin-left: 0; }
+}
+
+@media (max-width: 420px) {
+  .compass { padding: 12px; }
+  .flare-alert { padding: 14px 16px 10px; }
+  .beacon-card { padding: 12px 14px; }
+  .watchterm-item { padding: 10px 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .probe-card--loading .probe-card__dot {
+    animation: none;
+    opacity: 1;
+  }
+}
+</style>
+</head>
+<body>
+<div id="root">
+<main class="compass">
+
+  <!-- ============ 侧栏 ============ -->
+  <aside class="compass__sidebar">
+    <div class="compass__brand">
+      <span class="compass__seal">罗</span>
+      <span class="compass__brand-name">热点罗盘</span>
+      <span class="compass__brand-sub">三国热点 Agent</span>
+    </div>
+    <div class="compass__nav-group">工作台</div>
+    <nav class="compass__nav" aria-label="板块导航">
+      <a class="compass__nav-item" href="#section-flare">烽火急报</a>
+      <a class="compass__nav-item" href="#section-beacons">热点列表</a>
+      <a class="compass__nav-item" href="#section-terms">关键词</a>
+    </nav>
+    <button class="compass__token" type="button">访问口令</button>
+  </aside>
+
+  <!-- ============ 内容区 ============ -->
+  <div class="compass__content">
+
+    <header class="compass__header">
+      <div class="compass__eyebrow">TREND COMPASS · 三国热点聚合</div>
+      <h1 class="compass__title">热点罗盘</h1>
+      <p class="compass__subtitle">多源热点聚合 · 作战沙盘</p>
+    </header>
+
+    <!-- 烽火急报 -->
+    <div class="compass__section" id="section-flare">
+      <section class="flare-alert">
+        <h2 class="flare-alert__title">烽火急报</h2>
+        <div class="flare-alert__latest">
+          <a class="flare-alert__link" href="#" target="_blank" rel="noreferrer">【时代版12月16日例行更新预告】</a>
+          <p class="flare-alert__terms">命中：率土之滨、时代版</p>
+          <p class="flare-alert__verdict">真实：官方公告确认 12 月 16 日例行维护安排，与监控词「率土之滨」强相关（示例判定）</p>
+        </div>
+        <ul class="flare-alert__list">
+          <li class="flare-alert__item">
+            <time class="flare-alert__time">11:47:06</time>
+            <a href="#">【青春版12月16日例行更新预告】</a>
+            <span class="flare-alert__item-terms">率土之滨、青春版</span>
+          </li>
+          <li class="flare-alert__item">
+            <time class="flare-alert__time">11:47:02</time>
+            <a href="#">【爽玩版12月16日例行更新预告】</a>
+            <span class="flare-alert__item-terms">率土之滨、爽玩版</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- 探针状态 -->
+    <div class="compass__section" id="section-probe">
+      <section class="probe-card probe-card--online">
+        <span class="probe-card__dot" aria-hidden="true"></span>
+        <p>探针状态：online</p>
+      </section>
+    </div>
+
+    <!-- 热点列表 -->
+    <div class="compass__section" id="section-beacons">
+      <section class="beacon-board">
+        <h2 class="beacon-board__title">烽火 · 热点列表</h2>
+
+        <div class="sweep-panel">
+          <label class="sweep-panel__label" for="sweep-mode">巡检存储</label>
+          <select id="sweep-mode" class="sweep-panel__select">
+            <option>仅内存</option>
+            <option>仅文件</option>
+            <option>双开</option>
+          </select>
+          <button class="sweep-panel__button" type="button">立即巡检</button>
+          <span class="sweep-panel__time">上次巡检：<time title="2026/12/17 11:46:49">3 分钟前</time></span>
+        </div>
+
+        <div class="audit-panel">
+          <label class="audit-panel__label" for="audit-model">审核模型</label>
+          <select id="audit-model" class="audit-panel__select">
+            <option>Qwen2.5-7B（免费）</option>
+            <option>DeepSeek-V3</option>
+            <option>GLM-4.6（免费）</option>
+            <option>自定义模型 ID</option>
+          </select>
+          <span class="audit-panel__current">本次模型：Qwen/Qwen2.5-7B-Instruct</span>
+          <p class="audit-panel__hint">完整模型名称从硅基流动模型广场复制</p>
+        </div>
+
+        <div class="beacon-toolbar">
+          <div class="beacon-toolbar__sorts">
+            <button type="button" class="beacon-toolbar__sort beacon-toolbar__sort--active" aria-pressed="true">默认</button>
+            <button type="button" class="beacon-toolbar__sort">最新发布</button>
+            <button type="button" class="beacon-toolbar__sort">热度</button>
+            <button type="button" class="beacon-toolbar__sort">重要程度</button>
+            <button type="button" class="beacon-toolbar__sort">相关性</button>
+          </div>
+          <div class="beacon-toolbar__filters">
+            <select class="beacon-toolbar__select">
+              <option>全部来源</option>
+              <option>stzb</option>
+              <option>hackernews</option>
+            </select>
+            <input class="beacon-toolbar__select" type="text" placeholder="关键词">
+            <select class="beacon-toolbar__select">
+              <option>全部时间</option>
+              <option>近 24 小时</option>
+              <option>近 7 天</option>
+              <option>近 30 天</option>
+            </select>
+            <select class="beacon-toolbar__select">
+              <option>全部重要性</option>
+              <option>紧急</option>
+              <option>高</option>
+              <option>中</option>
+              <option>低</option>
+            </select>
+          </div>
+          <button type="button" class="beacon-toolbar__reset">重置</button>
+        </div>
+
+        <div class="beacon-board__actions">
+          <button type="button" class="beacon-board__expand-all">展开全部理由</button>
+        </div>
+
+        <!-- 卡片 1：展开态（完整理由 + 收起） -->
+        <article class="beacon-card" data-beacon-id="stzb-2026121517095104170865001Pp">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">【青春版12月16日例行更新预告】</a>
+          <p class="beacon-card__badges">
+            <span class="beacon-card__verdict">AI 判定：真实</span>
+            <span class="beacon-badge beacon-badge--high">重要：高</span>
+            <span class="beacon-badge beacon-badge--relevance">相关度：92</span>
+          </p>
+          <p class="beacon-card__tags"><span class="beacon-match-tag">命中：率土之滨、青春版</span></p>
+          <div class="beacon-card__audit">
+            <p class="beacon-card__reason">官方例行更新预告，明确涉及青春版 12 月 16 日维护安排，与监控词「率土之滨」「青春版」高度匹配，属于版本例行维护通知，可信度高。</p>
+            <button type="button" class="beacon-card__toggle" aria-expanded="true">收起</button>
+            <span class="beacon-audit__model">本次模型：Qwen/Qwen2.5-7B-Instruct</span>
+          </div>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">stzb</span>
+            <time class="beacon-card__time" datetime="2026-12-15T00:00:00.000Z" title="2026/12/15 08:00:00">2 天前</time>
+          </p>
+        </article>
+
+        <!-- 卡片 2：折叠态（理由截断 + 展开） -->
+        <article class="beacon-card" data-beacon-id="stzb-2026121517094497257673101Pp">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">【时代版12月16日例行更新预告】</a>
+          <p class="beacon-card__badges">
+            <span class="beacon-card__verdict">AI 判定：真实</span>
+            <span class="beacon-badge beacon-badge--medium">重要：中</span>
+            <span class="beacon-badge beacon-badge--relevance">相关度：86</span>
+          </p>
+          <p class="beacon-card__tags"><span class="beacon-match-tag">命中：率土之滨、时代版</span></p>
+          <div class="beacon-card__audit">
+            <p class="beacon-card__reason">官方例行更新预告，涉及时代版 12 月 16 日维护安排，与监控词「率土之滨」「时代版」强相关…</p>
+            <button type="button" class="beacon-card__toggle" aria-expanded="false">展开</button>
+            <span class="beacon-audit__model">本次模型：Qwen/Qwen2.5-7B-Instruct</span>
+          </div>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">stzb</span>
+            <time class="beacon-card__time" datetime="2026-12-15T00:00:00.000Z" title="2026/12/15 08:00:00">2 天前</time>
+          </p>
+        </article>
+
+        <!-- 卡片 3：AI 未判定（降级态，仅模型小字，无理由） -->
+        <article class="beacon-card" data-beacon-id="stzb-2026121517100108480068501Pp">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">【爽玩版12月16日例行更新预告】</a>
+          <p class="beacon-card__badges">
+            <span class="beacon-card__verdict beacon-card__verdict--degraded">AI 判定：未判定</span>
+            <span class="beacon-badge beacon-badge--relevance">相关度：78</span>
+          </p>
+          <p class="beacon-card__tags"><span class="beacon-match-tag">命中：率土之滨、爽玩版</span></p>
+          <div class="beacon-card__audit">
+            <span class="beacon-audit__model">本次模型：Qwen/Qwen2.5-7B-Instruct</span>
+          </div>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">stzb</span>
+            <time class="beacon-card__time" datetime="2026-12-15T00:00:00.000Z" title="2026/12/15 08:00:00">2 天前</time>
+          </p>
+        </article>
+
+        <!-- 卡片 4：存疑（星标警告）+ 重要：低 -->
+        <article class="beacon-card" data-beacon-id="stzb-2026120815562204780968301OR">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">青春版12月09日例行更新预告</a>
+          <p class="beacon-card__badges">
+            <span class="beacon-card__verdict beacon-card__verdict--warn">AI 判定：存疑</span>
+            <span class="beacon-badge beacon-badge--low">重要：低</span>
+            <span class="beacon-badge beacon-badge--relevance">相关度：41</span>
+          </p>
+          <p class="beacon-card__tags"><span class="beacon-match-tag">命中：率土之滨</span></p>
+          <div class="beacon-card__audit">
+            <p class="beacon-card__reason">标题为历史例行预告，日期为 12 月 8 日，时效性不足，与近期庆典话题无关。</p>
+            <span class="beacon-audit__model">本次模型：Qwen/Qwen2.5-7B-Instruct</span>
+          </div>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">stzb</span>
+            <time class="beacon-card__time" datetime="2026-12-08T00:00:00.000Z" title="2026/12/08 08:00:00">9 天前</time>
+          </p>
+        </article>
+
+        <!-- 卡片 5：仅命中标签，无审核 -->
+        <article class="beacon-card" data-beacon-id="stzb-2026120815563206194821401OR">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">时代版12月09日例行更新预告</a>
+          <p class="beacon-card__tags"><span class="beacon-match-tag">命中：率土之滨</span></p>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">stzb</span>
+            <time class="beacon-card__time" datetime="2026-12-08T00:00:00.000Z" title="2026/12/08 08:00:00">9 天前</time>
+          </p>
+        </article>
+
+        <!-- 卡片 6-9：无徽章无标签（最简态） -->
+        <article class="beacon-card" data-beacon-id="stzb-2026120815564212731377101OR">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">爽玩版12月09日例行更新预告</a>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">stzb</span>
+            <time class="beacon-card__time" datetime="2026-12-08T00:00:00.000Z" title="2026/12/08 08:00:00">9 天前</time>
+          </p>
+        </article>
+
+        <article class="beacon-card" data-beacon-id="stzb-2026120117063158592720701O4">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">时代版12月02日例行更新预告</a>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">stzb</span>
+            <time class="beacon-card__time" datetime="2026-12-01T00:00:00.000Z" title="2026/12/01 08:00:00">16 天前</time>
+          </p>
+        </article>
+
+        <article class="beacon-card" data-beacon-id="stzb-2026120117062570472672701O4">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">青春版12月02日例行更新预告</a>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">stzb</span>
+            <time class="beacon-card__time" datetime="2026-12-01T00:00:00.000Z" title="2026/12/01 08:00:00">16 天前</time>
+          </p>
+        </article>
+
+        <article class="beacon-card" data-beacon-id="stzb-2026120117061820824956401O4">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">爽玩版12月02日例行更新预告</a>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">stzb</span>
+            <time class="beacon-card__time" datetime="2026-12-01T00:00:00.000Z" title="2026/12/01 08:00:00">16 天前</time>
+          </p>
+        </article>
+
+        <!-- 卡片 10：圈外热点（hackernews，带热度 + 示例审核） -->
+        <article class="beacon-card" data-beacon-id="hn-50932213">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">Perplexity Guardian 1 Decider for cybersecurity</a>
+          <p class="beacon-card__badges">
+            <span class="beacon-card__verdict">AI 判定：真实</span>
+            <span class="beacon-badge beacon-badge--low">重要：低</span>
+            <span class="beacon-badge beacon-badge--relevance">相关度：35</span>
+          </p>
+          <div class="beacon-card__audit">
+            <p class="beacon-card__reason">英文科技新闻，与三国题材无关，属于圈外噪音，仅作背景参考。</p>
+            <span class="beacon-audit__model">本次模型：Qwen/Qwen2.5-7B-Instruct</span>
+          </div>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">hackernews</span>
+            <span class="beacon-card__score">热度 1</span>
+            <time class="beacon-card__time" datetime="2026-12-17T07:27:59.000Z" title="2026/12/17 15:27:59">5 分钟前</time>
+          </p>
+        </article>
+
+        <!-- 卡片 11-14：hackernews 最简态 -->
+        <article class="beacon-card" data-beacon-id="hn-50932206">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">Exploring CPU Caches</a>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">hackernews</span>
+            <span class="beacon-card__score">热度 1</span>
+            <time class="beacon-card__time" datetime="2026-12-17T07:27:22.000Z" title="2026/12/17 15:27:22">5 分钟前</time>
+          </p>
+        </article>
+
+        <article class="beacon-card" data-beacon-id="hn-50932194">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">The Dux Local User Interface for DuckDB (Preview)</a>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">hackernews</span>
+            <span class="beacon-card__score">热度 1</span>
+            <time class="beacon-card__time" datetime="2026-12-17T07:25:48.000Z" title="2026/12/17 15:25:48">6 分钟前</time>
+          </p>
+        </article>
+
+        <article class="beacon-card" data-beacon-id="hn-50932185">
+          <a class="beacon-card__title" href="#" target="_blank" rel="noreferrer">We swept 5 registries to audit 57 iGaming and prediction-market AI endpoints</a>
+          <p class="beacon-card__meta">
+            <span class="beacon-card__source">hackernews</span>
+            <span class="beacon-card__score">热度 1</span>
+            <time class="beacon-card__time" datetime="2026-12-17T07:24:47.000Z" title="2026/12/17 15:24:47">7 分钟前</time>
+          </p>
+        </article>
+      </section>
+    </div>
+
+    <!-- 关键词 · 监控清单 -->
+    <div class="compass__section" id="section-terms">
+      <section class="watchterm-board">
+        <h2 class="watchterm-board__title">关键词 · 监控清单</h2>
+        <form class="watchterm-form" onsubmit="return false">
+          <input class="watchterm-form__input" type="text" placeholder="输入要盯的关键词">
+          <input class="watchterm-form__aliases" type="text" placeholder="别名（可选，逗号分隔）">
+          <button type="button" class="watchterm-form__expand">AI 生成别名</button>
+          <select class="watchterm-form__select">
+            <option>官方更新</option>
+            <option>其他游戏</option>
+            <option>圈外热点</option>
+          </select>
+          <button class="watchterm-form__submit" type="submit">添加</button>
+        </form>
+
+        <div class="watchterm-board__conflict" role="status">
+          <p class="watchterm-board__conflict-text">该关键词已存在，要把 3 个别名更新到它吗？</p>
+          <div class="watchterm-board__conflict-actions">
+            <button type="button" class="watchterm-board__conflict-confirm">更新别名</button>
+            <button type="button" class="watchterm-board__conflict-cancel">取消</button>
+          </div>
+        </div>
+
+        <article class="watchterm-item watchterm-item--off">
+          <div class="watchterm-item__main">
+            <span class="watchterm-item__text">原神</span>
+            <span class="watchterm-item__category">官方更新</span>
+          </div>
+          <div class="watchterm-item__actions">
+            <button class="watchterm-item__toggle" type="button">启用</button>
+            <button class="watchterm-item__remove" type="button">删除</button>
+          </div>
+        </article>
+
+        <article class="watchterm-item">
+          <div class="watchterm-item__main">
+            <span class="watchterm-item__text">率土之滨</span>
+            <span class="watchterm-item__aliases">别名：STZB、网易率土</span>
+            <span class="watchterm-item__category">官方更新</span>
+          </div>
+          <div class="watchterm-item__actions">
+            <button class="watchterm-item__toggle" type="button">停用</button>
+            <button class="watchterm-item__remove" type="button">删除</button>
+          </div>
+        </article>
+      </section>
+    </div>
+
+  </div>
+</main>
+</div>
+</body>
+</html>

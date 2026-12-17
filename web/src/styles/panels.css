@@ -1,146 +1,136 @@
-/* 巡检设置区 */
-.sweep-panel {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-  margin-bottom: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background: var(--ink-surface);
-  border: 1px solid var(--ink-line);
-  border-left: 3px solid var(--gold);
-  border-radius: var(--radius-md);
-}
-
-.sweep-panel__label {
-  color: var(--gold);
-  font-size: var(--fs-caption);
-  font-weight: var(--fw-bold);
-}
-
-.sweep-panel__select {
-  padding: var(--space-1) var(--space-3);
-  color: var(--paper);
-  font-size: var(--fs-caption);
+/* 通用轻控件（select / input）：30px 高、白底、细边 */
+.sweep-panel__select,
+.audit-panel__select,
+.audit-panel__input,
+.beacon-toolbar__select,
+.watchterm-form__input,
+.watchterm-form__aliases,
+.watchterm-form__select {
+  height: 30px;
+  padding: 0 9px;
+  color: var(--paper-soft);
+  font-family: inherit;
+  font-size: 12.5px;
   background: var(--ink-surface);
   border: 1px solid var(--ink-line);
   border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.sweep-panel__button {
-  padding: var(--space-1) var(--space-3);
+.sweep-panel__select:hover,
+.audit-panel__select:hover,
+.audit-panel__input:hover,
+.beacon-toolbar__select:hover,
+.watchterm-form__input:hover,
+.watchterm-form__aliases:hover,
+.watchterm-form__select:hover {
+  border-color: var(--paper-ghost);
+}
+
+/* 聚焦：朱砂边 + 淡光晕；不写 outline: none，保留全局 :focus-visible 焦点环 */
+.sweep-panel__select:focus,
+.audit-panel__select:focus,
+.audit-panel__input:focus,
+.beacon-toolbar__select:focus,
+.watchterm-form__input:focus,
+.watchterm-form__aliases:focus,
+.watchterm-form__select:focus {
+  border-color: var(--cinnabar);
+  box-shadow: 0 0 0 3px rgba(166, 58, 42, 0.1);
+}
+
+.watchterm-form__input::placeholder,
+.watchterm-form__aliases::placeholder,
+.beacon-toolbar__select::placeholder {
+  color: var(--paper-ghost);
+}
+
+/* 主按钮（巡检 / 审核 / 添加 / 更新别名）：朱砂实心 */
+.sweep-panel__button,
+.watchterm-form__submit,
+.watchterm-board__conflict-confirm,
+.audit-panel__button {
+  height: 30px;
+  padding: 0 15px;
   color: var(--ink-surface);
-  font-size: var(--fs-caption);
-  background: var(--gold);
-  border: 1px solid var(--gold);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  background: var(--cinnabar);
+  border: 1px solid var(--cinnabar);
   border-radius: var(--radius-sm);
   cursor: pointer;
+  transition: background 0.15s ease;
 }
 
-.sweep-panel__button:disabled {
-  opacity: 0.6;
-  cursor: progress;
+.sweep-panel__button:hover,
+.watchterm-form__submit:hover,
+.watchterm-board__conflict-confirm:hover,
+.audit-panel__button:hover {
+  background: var(--cinnabar-active);
+  border-color: var(--cinnabar-active);
+}
+
+.sweep-panel__button:disabled,
+.watchterm-form__submit:disabled,
+.watchterm-board__conflict-confirm:disabled,
+.audit-panel__button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 巡检控制区：sweep-panel + audit-panel 上下贴合的一块两行白面板 */
+.sweep-panel,
+.audit-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 16px;
+  background: var(--ink-surface);
+  border: 1px solid var(--ink-line);
+}
+
+.sweep-panel {
+  margin-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  border-bottom: none;
+}
+
+.audit-panel {
+  margin-bottom: 10px;
+  border-radius: 0 0 10px 10px;
+  border-top: 1px solid var(--ink-line-soft);
+}
+
+.sweep-panel__label,
+.audit-panel__label {
+  color: var(--paper-faint);
+  font-size: 12px;
+  letter-spacing: 0.04em;
 }
 
 .sweep-panel__time,
 .sweep-panel__history,
-.sweep-panel__filtered {
-  color: var(--paper-dim);
-  font-size: var(--fs-caption);
+.sweep-panel__filtered,
+.audit-panel__current {
+  color: var(--paper-faint);
+  font-size: 12px;
 }
 
+/* 相关度滤除提示保留警示色 */
 .sweep-panel__filtered {
   color: var(--warn);
-}
-
-/* 模型选择区 */
-.audit-panel {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-  margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  background: var(--ink-surface);
-  border: 1px solid var(--ink-line);
-  border-radius: var(--radius-md);
-}
-
-.audit-panel__label {
-  color: var(--gold);
-  font-size: var(--fs-caption);
-  font-weight: var(--fw-bold);
-}
-
-.audit-panel__select,
-.audit-panel__input {
-  padding: var(--space-1) var(--space-3);
-  color: var(--paper);
-  font-size: var(--fs-caption);
-  background: var(--ink-surface);
-  border: 1px solid var(--ink-line);
-  border-radius: var(--radius-sm);
-}
-
-.audit-panel__input {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
-.audit-panel__button {
-  padding: var(--space-1) var(--space-3);
-  color: var(--gold);
-  font-size: var(--fs-caption);
-  background: transparent;
-  border: 1px solid var(--gold);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.audit-panel__current {
-  color: var(--paper-dim);
-  font-size: var(--fs-caption);
 }
 
 .audit-panel__hint {
   flex-basis: 100%;
   margin: 0;
-  color: var(--paper-dim);
-  font-size: var(--fs-caption);
+  color: var(--paper-ghost);
+  font-size: 11.5px;
 }
 
-/* AI 判定 */
-.beacon-audit {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: baseline;
-  margin: var(--space-2) 0 0;
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--fs-caption);
-  border-left: 3px solid var(--gold);
-  background: transparent;
-}
-
-.beacon-audit__verdict {
-  color: var(--gold);
-  font-weight: var(--fw-bold);
-}
-
-.beacon-audit__reason {
-  color: var(--paper);
-}
-
-.beacon-audit__model {
-  color: var(--paper-dim);
-}
-
-/* 降级态：改用宣纸白 + 虚线，不靠颜色区分 */
-.beacon-audit--degraded {
-  border-left-style: dashed;
-  border-left-color: var(--paper-dim);
-}
-
-.beacon-audit--degraded .beacon-audit__verdict {
-  color: var(--paper-dim);
+.audit-panel__input {
+  width: 180px;
 }
