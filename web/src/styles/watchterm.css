@@ -49,7 +49,7 @@
 
 .watchterm-form__submit {
   padding: var(--space-2) var(--space-4);
-  color: var(--ink-bg);
+  color: var(--ink-surface);
   font-size: var(--fs-body);
   font-weight: var(--fw-bold);
   background: var(--gold);
@@ -58,8 +58,9 @@
   cursor: pointer;
 }
 
+/* 浅底上金底按钮改为压暗提对比（原先的 brightness(1.08) 是深底假设） */
 .watchterm-form__submit:hover {
-  filter: brightness(1.08);
+  filter: brightness(0.92);
 }
 
 .watchterm-form__expand {

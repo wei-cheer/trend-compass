@@ -2,6 +2,11 @@
   box-sizing: border-box;
 }
 
+/* 侧栏锚点跳转平滑滚动（纯 CSS，不引入路由与 JS） */
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   background: var(--ink-bg);
@@ -11,15 +16,108 @@ body {
   line-height: var(--lh-base);
 }
 
-/* 页面容器：单列居中，作战沙盘式收拢留白 */
-.compass {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: var(--space-12) var(--space-8);
+/* 水墨底纹：固定铺在视口右下，不占布局、不挡点击；
+   透明度 0.12，卡片为不透明纯白，底纹只在卡片外的留白处可见 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url('/ink-mountain.png') right -60px bottom -40px / min(560px, 60vw) no-repeat;
+  opacity: 0.12;
+  pointer-events: none;
+  z-index: 0;
 }
 
-.compass__header {
-  margin-bottom: var(--space-8);
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+/* 双栏外壳：左侧 208px 侧栏 + 右侧内容区，宽屏收拢不铺满 */
+.compass {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-8);
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+/* 侧栏：桌面端吸附，白底 + 右侧细线，保证水墨底纹不干扰文字 */
+.compass__sidebar {
+  position: sticky;
+  top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-4);
+  background: var(--ink-surface);
+  border-right: 1px solid var(--ink-line);
+}
+
+.compass__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 印章：34px 朱砂方块，白字「罗」 */
+.compass__seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  color: var(--ink-surface);
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  background: var(--cinnabar);
+  border-radius: var(--radius-sm);
+}
+
+.compass__brand-name {
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.12em;
+}
+
+.compass__brand-sub {
+  flex-basis: 100%;
+  color: var(--paper-dim);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.compass__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.compass__nav-item {
+  padding: var(--space-2) var(--space-3);
+  color: var(--paper-dim);
+  font-size: var(--fs-caption);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.compass__nav-item:hover,
+.compass__nav-item:focus-visible {
+  color: var(--cinnabar);
+  border-left-color: var(--cinnabar);
+}
+
+.compass__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
 }
 
 .compass__title {
@@ -39,9 +137,10 @@ body {
   font-size: var(--fs-caption);
 }
 
-/* 访问口令入口：低调描边，不与主操作按钮抢视觉 */
+/* 访问口令入口：侧栏底部，低调描边，不与主操作按钮抢视觉 */
 .compass__token {
-  margin-top: var(--space-3);
+  align-self: flex-start;
+  margin-top: auto;
   padding: var(--space-1) var(--space-3);
   color: var(--paper-dim);
   font-size: var(--fs-caption);
@@ -54,4 +153,11 @@ body {
 .compass__token:hover {
   color: var(--gold);
   border-color: var(--gold);
+}
+
+/* 浅底下的键盘焦点环：所有交互控件统一朱砂描边，
+   任何控件都不允许 outline: none 后没有可见替代 */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--cinnabar);
+  outline-offset: 2px;
 }

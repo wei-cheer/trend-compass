@@ -19,17 +19,45 @@ export default function App() {
 
   return (
     <main className="compass">
-      <header className="compass__header">
-        <h1 className="compass__title">热点罗盘</h1>
-        <p className="compass__subtitle">多源热点聚合 · 作战沙盘</p>
+      <aside className="compass__sidebar">
+        <div className="compass__brand">
+          <span className="compass__seal">罗</span>
+          <span className="compass__brand-name">热点罗盘</span>
+          <span className="compass__brand-sub">三国热点 Agent</span>
+        </div>
+        <nav className="compass__nav" aria-label="板块导航">
+          <a className="compass__nav-item" href="#section-flare">
+            烽火急报
+          </a>
+          <a className="compass__nav-item" href="#section-beacons">
+            热点列表
+          </a>
+          <a className="compass__nav-item" href="#section-terms">
+            关键词
+          </a>
+        </nav>
         <button className="compass__token" type="button" onClick={handleAdminToken}>
           访问口令
         </button>
-      </header>
-      <FlareAlert latestFlare={latestFlare} flareEvents={flareEvents} />
-      <ProbeCard probe={probe} />
-      <BeaconBoard {...sweep} {...views} />
-      <WatchTermBoard {...terms} />
+      </aside>
+      <div className="compass__content">
+        <header className="compass__header">
+          <h1 className="compass__title">热点罗盘</h1>
+          <p className="compass__subtitle">多源热点聚合 · 作战沙盘</p>
+        </header>
+        <div className="compass__section" id="section-flare">
+          <FlareAlert latestFlare={latestFlare} flareEvents={flareEvents} />
+        </div>
+        <div className="compass__section" id="section-probe">
+          <ProbeCard probe={probe} />
+        </div>
+        <div className="compass__section" id="section-beacons">
+          <BeaconBoard {...sweep} {...views} />
+        </div>
+        <div className="compass__section" id="section-terms">
+          <WatchTermBoard {...terms} />
+        </div>
+      </div>
     </main>
   )
 }

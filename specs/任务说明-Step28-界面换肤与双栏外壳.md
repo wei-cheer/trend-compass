@@ -198,3 +198,16 @@ npm test                             # 既有 120 条 + 新增 3 条 = 123 全�
 ## 9. 我给 Trae 的话术（沿用）
 
 > 读 `specs/任务说明-Step28-界面换肤与双栏外壳.md`，按 §7 分 3 批做，每批贴 diff + 闸门输出，我确认绿了再下一批。批 2 先写 `web/tests/app-shell.test.tsx` 跑红再加侧栏结构。硬边界照 §8：业务逻辑与既有 120 条测试一字不动、className 钩子不许丢、不碰 api/skills、不加依赖、不提交。
+
+---
+
+## 10. 验收记录（2026-12-17，三批均通过）
+
+- **批 1**：tokens 翻浅色、底纹 0.12、`web/public/ink-mountain.png` 与 `specs/design` 原件 SHA256 一致；闸门 0 未定义、build exit 0、web 120/120。
+- **批 2**：`App.tsx` 双栏壳 + `app-shell.test.tsx` 3 条（先红后绿）；123/123、build 16.40 kB、闸门 0、`tsc --noUnusedLocals` 仅既有 `SweepFilteredHint.tsx` TS6133。CDP 精确视口实测 390 宽 `scrollWidth === clientWidth`（无横向溢出），1280/390 截图复核通过。
+- **批 3**：11 处浅底适配（5 文件）；123/123、build 16.53 kB、闸门 0、tsc 同前。`var(--ink-bg)` 全仓仅剩 `body` 页面底色；无残留 `outline: none`。
+- **裁决**：
+  1. 探针 loading 态 `--warn` 4.40:1（差 AA 线 0.1）：**不改**，记为已知；为 0.1 动全局 token 定稿值不划算。
+  2. 冲突条「取消」按钮 gold ≈4.4:1：**不改**，次要操作且另有金边；Step 29 重做该区块时一并处理。
+  3. 金底按钮 hover 由 `brightness(1.08)` 改 `0.92`（压暗）：**认可**，浅底上的正确方向。
+- **遗留（进入 Step 29）**：四个板块组件外观仍是旧皮肤结构（Step 28 只换肤 + 搭外壳），组件级 UI 改版另开 Step 29。

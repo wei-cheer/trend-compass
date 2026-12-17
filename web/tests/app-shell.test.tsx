@@ -1,0 +1,65 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import React from 'react'
+import { renderToString } from 'react-dom/server'
+import App from '../src/App.tsx'
+
+// Step 28 批 2：双栏外壳结构契约（用 renderToString，不依赖浏览器）
+test('App 渲染出双栏外壳：侧栏品牌「罗」「热点罗盘」与内容区都在', () => {
+  const html = renderToString(React.createElement(App))
+
+  assert.match(
+    html,
+    /class="compass__sidebar"/,
+    `侧栏应挂 class="compass__sidebar"，实际输出：${html}`
+  )
+  assert.match(
+    html,
+    /class="compass__seal"/,
+    `印章应挂 class="compass__seal"，实际输出：${html}`
+  )
+  assert.match(
+    html,
+    /class="compass__content"/,
+    `内容区应挂 class="compass__content"，实际输出：${html}`
+  )
+})
+
+test('侧栏导航锚点均有对应目标 id', () => {
+  const html = renderToString(React.createElement(App))
+
+  const anchors = [
+    ['#section-flare', 'section-flare'],
+    ['#section-beacons', 'section-beacons'],
+    ['#section-terms', 'section-terms'],
+  ] as const
+
+  for (const [href, id] of anchors) {
+    assert.ok(
+      html.includes(`href="${href}"`),
+      `侧栏应有指向 ${href} 的导航项，实际输出：${html}`
+    )
+    assert.ok(
+      html.includes(`id="${id}"`),
+      `内容区应有 id="${id}" 的锚点目标，实际输出：${html}`
+    )
+  }
+})
+
+test('原有关键类名钩子未丢', () => {
+  const html = renderToString(React.createElement(App))
+
+  const hooks = [
+    /class="compass"/,
+    /class="compass__subtitle"/,
+    /class="compass__token"/,
+    /class="beacon-board"/,
+    /class="watchterm-board"/,
+    /class="flare-alert"/,
+    /class="[^"]*\bprobe-card\b[^"]*"/,
+  ]
+
+  for (const hook of hooks) {
+    assert.match(html, hook, `旧钩子 ${hook} 应仍在，实际输出：${html}`)
+  }
+})

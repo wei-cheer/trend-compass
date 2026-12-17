@@ -35,7 +35,7 @@
 }
 
 .beacon-toolbar__sort--active {
-  color: var(--ink-bg);
+  color: var(--ink-surface);
   font-weight: var(--fw-bold);
   background: var(--gold);
   border-color: var(--gold);
@@ -53,13 +53,12 @@
   padding: var(--space-1) var(--space-2);
   color: var(--paper);
   font-size: var(--fs-caption);
-  background: var(--ink-bg);
+  background: var(--ink-surface);
   border: 1px solid var(--ink-line);
   border-radius: var(--radius-sm);
 }
 
 .beacon-toolbar__select:focus {
-  outline: none;
   border-color: var(--gold);
 }
 
