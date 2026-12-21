@@ -1,0 +1,178 @@
+/* 信息源采集清单（Step 32）：与关键词清单同款白纸列表 */
+.source-board {
+  margin-top: 0;
+}
+
+/* 章节标题：与 beacon/watchterm 标题同款（左朱砂竖条 + 尾部细横线） */
+.source-board__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+.source-board__title::before {
+  content: '';
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--cinnabar);
+}
+
+.source-board__title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ink-line-soft);
+}
+
+.source-board__hint {
+  margin: 0 0 10px;
+  color: var(--paper-dim);
+  font-size: 12.5px;
+}
+
+/* 清单行：白纸列表，首尾圆角 */
+.source-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+  background: var(--ink-surface);
+  border-left: 1px solid var(--ink-line);
+  border-right: 1px solid var(--ink-line);
+  border-bottom: 1px solid var(--ink-line-soft);
+}
+
+.source-item:first-of-type {
+  border-top: 1px solid var(--ink-line);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.source-item:last-of-type {
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.source-item:first-of-type:last-of-type {
+  border-radius: var(--radius-md);
+}
+
+.source-item__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.source-item__name {
+  color: var(--paper);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+/* 类型：淡朱砂胶囊 */
+.source-item__kind {
+  padding: 1px 8px;
+  color: var(--cinnabar);
+  font-size: 11px;
+  background: var(--cinnabar-bg);
+  border-radius: var(--radius-pill);
+}
+
+.source-item__state {
+  color: var(--paper-dim);
+  font-size: 12px;
+}
+
+.source-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--paper-dim);
+  font-size: 12px;
+}
+
+/* 长 URL 不撑破 390 宽 */
+.source-item__url {
+  overflow-wrap: anywhere;
+}
+
+.source-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 试抓 / 停用启用 / 删除：无边框文字按钮 */
+.source-item__test,
+.source-item__toggle,
+.source-item__remove {
+  padding: 3px 8px;
+  color: var(--paper-dim);
+  font-family: inherit;
+  font-size: 12px;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.source-item__test:hover,
+.source-item__toggle:hover {
+  color: var(--cinnabar);
+  background: var(--cinnabar-bg);
+}
+
+.source-item__remove:hover {
+  color: var(--danger);
+  background: var(--cinnabar-bg);
+}
+
+.source-item__test:disabled,
+.source-item__toggle:disabled,
+.source-item__remove:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 停用态：整体减淡 + 名称删除线 */
+.source-item--off {
+  opacity: 0.6;
+}
+
+.source-item--off .source-item__name {
+  text-decoration: line-through;
+  text-decoration-color: var(--paper-ghost);
+}
+
+/* 试抓结果块 */
+.source-item__result {
+  margin-top: 2px;
+  padding: 8px 10px;
+  background: var(--neutral-bg);
+  border-radius: var(--radius-sm);
+}
+
+.source-item__result-ok {
+  margin: 0;
+  color: var(--celadon-deep);
+  font-size: 12.5px;
+}
+
+.source-item__result-fail {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12.5px;
+}
+
+.source-item__sample,
+.source-item__reason {
+  margin: 2px 0 0;
+  color: var(--paper-soft);
+  font-size: 12px;
+}

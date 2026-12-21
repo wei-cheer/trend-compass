@@ -1,7 +1,7 @@
-export type CompassView = 'chat' | 'flare' | 'beacons' | 'terms'
+export type CompassView = 'chat' | 'flare' | 'beacons' | 'terms' | 'sources'
 
 export const DEFAULT_VIEW: CompassView = 'chat'
-export const VIEW_KEYS: readonly CompassView[] = ['chat', 'flare', 'beacons', 'terms']
+export const VIEW_KEYS: readonly CompassView[] = ['chat', 'flare', 'beacons', 'terms', 'sources']
 
 // '#/beacons' → 'beacons'；'#/beacons/' 也认；空串 / 未知 / 旧锚点 '#section-flare' → 'chat'
 export function resolveView(hash: string): CompassView {

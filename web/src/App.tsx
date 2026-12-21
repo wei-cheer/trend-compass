@@ -3,6 +3,7 @@ import { useSweepSnapshot } from './state/useSweepSnapshot'
 import { useBeaconViews } from './state/useBeaconViews'
 import { useFlare } from './state/useFlare'
 import { useWatchTerms } from './state/useWatchTerms'
+import { useSources } from './state/useSources'
 import { useAdminToken } from './state/useAdminToken'
 import { useActiveView } from './state/useActiveView'
 import { viewHref } from './views'
@@ -10,6 +11,7 @@ import FlareAlert from './components/FlareAlert'
 import ProbeCard from './components/ProbeCard'
 import BeaconBoard from './components/BeaconBoard'
 import WatchTermBoard from './components/WatchTermBoard'
+import SourceBoard from './components/SourceBoard'
 import AgentChat from './AgentChat'
 
 export default function App() {
@@ -18,6 +20,7 @@ export default function App() {
   const views = useBeaconViews(sweep.beacons, sweep.matchTags, sweep.audits)
   const { latestFlare, flareEvents } = useFlare()
   const terms = useWatchTerms()
+  const sources = useSources()
   const { handleAdminToken } = useAdminToken()
   const view = useActiveView()
 
@@ -46,6 +49,9 @@ export default function App() {
           <a className="compass__nav-item" href={viewHref('terms')} aria-current={view === 'terms' ? 'page' : undefined}>
             关键词
           </a>
+          <a className="compass__nav-item" href={viewHref('sources')} aria-current={view === 'sources' ? 'page' : undefined}>
+            信息源
+          </a>
         </nav>
         <button className="compass__token" type="button" onClick={handleAdminToken}>
           访问口令
@@ -69,6 +75,9 @@ export default function App() {
         </div>
         <div className="compass__view" data-view="terms" hidden={view !== 'terms'}>
           <WatchTermBoard {...terms} />
+        </div>
+        <div className="compass__view" data-view="sources" hidden={view !== 'sources'}>
+          <SourceBoard {...sources} />
         </div>
       </div>
     </main>

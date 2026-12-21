@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import probeRouter from './modules/probe/router.js'
 import { beaconRouter } from './modules/beacon/router.js'
+import { sourceRouter } from './modules/beacon/source-router.js'
 import { watchTermRouter } from './modules/watchterm/router.js'
 import { beaconMatchRouter } from './modules/beaconmatch/router.js'
 import { beaconAuditRouter } from './modules/beaconaudit/router.js'
@@ -21,7 +22,7 @@ import {
   getSweepMode,
   setSweepRunner,
 } from './modules/sweep/store.js'
-import { collectBeacons } from './modules/beacon/registry.js'
+import { collectBeacons, buildRuntimeSources } from './modules/beacon/registry.js'
 import { matchBeacons } from './modules/beaconmatch/matcher.js'
 import { activeStore } from './modules/watchterm/store.js'
 import { activeAuditClient } from './modules/beaconaudit/store.js'
@@ -54,6 +55,7 @@ app.use(createTokenGuard(process.env.ADMIN_TOKEN))
 
 app.use('/api/probe', probeRouter)
 app.use('/api/beacons', beaconRouter)
+app.use('/api/sources', sourceRouter)
 app.use('/api/watch-terms', watchTermRouter)
 app.use('/api/beacon-match', beaconMatchRouter)
 app.use('/api/beacon-audit', beaconAuditRouter)
@@ -78,7 +80,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   setFlareHub(createFlareHub())
 
   const sweepRunner = createSweepRunner({
-    collectBeacons,
+    collectBeacons: async () => collectBeacons(await buildRuntimeSources()),
     matchBeacons,
     audit: (title, terms, model) => activeAuditClient.audit(title, terms, model),
     listTerms: () => activeStore.list(),

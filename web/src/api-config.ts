@@ -5,3 +5,4 @@ export const KEY_EXPAND_URL = `${API_BASE}/api/key-expand`
 export const WATCH_TERMS_URL = `${API_BASE}/api/watch-terms`
 export const SWEEP_URL = `${API_BASE}/api/sweep`
 export const FLARE_URL = `${API_BASE}/api/flare`
+export const SOURCES_URL = `${API_BASE}/api/sources`

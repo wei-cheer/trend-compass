@@ -27,7 +27,7 @@ test('App 渲染出双栏外壳：侧栏品牌「罗」「热点罗盘」与内�
 
 test('侧栏导航改为哈希路由视图链接，当前页 aria-current 唯一', () => {
   const html = renderToString(React.createElement(App))
-  for (const href of ['#/chat', '#/flare', '#/beacons', '#/terms']) {
+  for (const href of ['#/chat', '#/flare', '#/beacons', '#/terms', '#/sources']) {
     assert.ok(html.includes(`href="${href}"`), `侧栏应有 href="${href}"，实际输出：${html}`)
   }
   assert.ok(

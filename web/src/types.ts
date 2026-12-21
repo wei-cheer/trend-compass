@@ -56,3 +56,28 @@ export interface BeaconAudit {
   importance?: 'urgent' | 'high' | 'medium' | 'low'
   relevance?: number
 }
+
+export type SourceKind = 'json-api' | 'html-list'
+
+export interface SourceConfig {
+  id: string
+  name: string
+  kind: SourceKind
+  url: string
+  enabled: boolean
+  encoding?: 'utf-8' | 'gbk'
+  maxItems?: number
+  timeoutMs?: number
+}
+
+export interface SourceSample {
+  title: string
+  url: string
+}
+
+export interface SourceTestResult {
+  ok: boolean
+  count: number
+  sample: SourceSample[]
+  reasons: string[]
+}
