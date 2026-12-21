@@ -58,7 +58,7 @@ export const DEFAULT_SOURCE_CONFIGS: SourceConfig[] = [
     itemSelector: 'li.item',
     titleAttr: 'title',
     urlAttr: 'href',
-    datePattern: 'm(\\d{8})',
+    datePattern: 'm(\\d{8})|news/(\\d{8})',
     dateSource: 'url',
     idPrefix: 'stzb-news-',
     sourceName: 'news',

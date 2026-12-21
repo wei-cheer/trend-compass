@@ -18,3 +18,6 @@ api/data/*.json
 
 # 验收截图（本地证据，按约定不入库）
 specs/*.png
+
+# 设计稿中文名副本 + 画布工作文件（png 与 ink-mountain.png 哈希一致，miora 为 Miora 临时画布；Step 28 §2 裁决忽略）
+specs/design/水墨山水.*

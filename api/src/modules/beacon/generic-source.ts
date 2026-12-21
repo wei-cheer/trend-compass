@@ -152,15 +152,19 @@ function resolvePublishedAt(config: SourceConfig, url: string, text: string, fet
 
   const haystack = dateSource === 'url' ? url : text
 
-  let capture: string | undefined
   try {
-    capture = new RegExp(config.datePattern).exec(haystack)?.[1]
+    const match = new RegExp(config.datePattern).exec(haystack)
+    if (!match) return fetchedAt
+    // 多捕获组：逐个试，第一个能转成 YYYY-MM-DD 的即为日期；全失败才回抓取时刻
+    for (let i = 1; i < match.length; i += 1) {
+      const date = toDateFromCapture(match[i])
+      if (date) return date
+    }
+    return fetchedAt
   } catch {
     // 配置里的正则是坏的就当没配，不抛
     return fetchedAt
   }
-
-  return toDateFromCapture(capture) ?? fetchedAt
 }
 
 // 稳定 id：timeline 的 m(...) 串 → notice/news 路径里的文件名 → 兜底 url 去非字母数字

@@ -244,8 +244,9 @@ export function judgeProbeResult(config: SourceConfig, beacons: Beacon[]): Probe
 对绿阶段披露问题的裁决：
 
 1. `stzb-news` 用 `idPrefix: 'stzb-news-'`（非字面 `stzb-`）：**保留**。两页文章同在 `stbj.163.com/timeline/`，id 撞车会导致两个源产出同一 Beacon.id。
-2. 原 §2「公告 10 条、停在 12 月 09 日」快照标准作废：已改为「与手写源同时抓取逐条一致」。
+2. 原 §2「公告 10 条、停在 12 月 09 日」快照标准作废：已改为「与手写源同时抓取逐条一致」。**2026-12-21 补记**：当日实抓最新已到 12-17，站点持续更新，这条"停在 12-09"的旧描述彻底不成立，可销（快照式标准本就会过期，这正是 Step 24 改判的理由）。
 3. 新闻页 2 条旧格式链接（`/news/YYYY/MM/DD/....html`，URL 里没有 `m<日期>`）`datePattern` 捕获不到，日期落到抓取时刻、id 落到兜底串：**暂不扩格式**，记为已知限制（id 仍稳定）。接线到默认巡检前（Step 25）再决定是否给 `datePattern` 加第二条路径日期规则。
+   - **2026-12-21 回访 + 勘误（Step 34）**：① 格式勘误——实抓证实旧格式是 `/news/YYYYMMDD/…`（8 位无斜杠），本条原文写的 `/news/YYYY/MM/DD/` 是笔误；② 伏笔已落地——Step 34 给 `datePattern` 加第二条捕获组 `m(\d{8})|news/(\d{8})`，`resolvePublishedAt` 遍历所有捕获组取首个能转日期的，2 条老格式链接日期从抓取时刻修正为 11-25 / 11-19，8 条 timeline 不受影响；③ id 退化为超长兜底串仍维持"已知限制、不改"（Step 34 非目标）。
 4. `validateSourceConfig` 从严（`name` 非空、`enabled` 必须 boolean、`maxItems`/`timeoutMs` 给出时为正数、`encoding`/`dateSource` 限枚举）：**保留**；Step 25 的 AI 生成器必须显式产出 `name`、`enabled`，不得依赖默认补齐。
 5. §5 标题规则措辞：已改为「配置了 `titleAttr` 取属性，缺该属性时退化取 textContent」。
 6. 相对路径 href 只补源站 origin（未按源站路径解析）：已知限制，当前两个默认源不涉及；Step 25 接入任意站点时需留意。

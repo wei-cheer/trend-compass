@@ -267,6 +267,36 @@ test('createGenericSource(html-list)：encoding gbk 时走注入的 decodeFn', a
   assert.ok(beacons.length >= 1, `解码后应至少解析出 1 条，实际 ${beacons.length}`)
 })
 
+test('createGenericSource(html-list)：datePattern 多捕获组，老格式 /news/YYYYMMDD/ 也能取到日期', async () => {
+  const html = `<ul class="list">${noticeItem('/news/20261125/20395_1320778.html', '天文馆联动', '11-25 天文馆联动')}</ul>`
+  const source = createGenericSource(
+    htmlConfig({ datePattern: 'm(\\d{8})|news/(\\d{8})' }),
+    { fetchFn: makeFetch({ html }), decodeFn: decodeUtf8 }
+  )
+  const beacons = await source.collect()
+  assert.equal(beacons.length, 1, `应解析出 1 条，实际 ${beacons.length}`)
+  assert.equal(
+    beacons[0].publishedAt,
+    '2026-11-25T00:00:00.000Z',
+    `老格式应命中第二个捕获组取日期，实际 ${beacons[0].publishedAt}`
+  )
+})
+
+test('createGenericSource(html-list)：datePattern 多捕获组不影响 timeline 原有格式', async () => {
+  const html = `<ul class="list">${noticeItem('/timeline/m2026112415585801668898601NR', '更新预告', '11-24 更新预告')}</ul>`
+  const source = createGenericSource(
+    htmlConfig({ datePattern: 'm(\\d{8})|news/(\\d{8})' }),
+    { fetchFn: makeFetch({ html }), decodeFn: decodeUtf8 }
+  )
+  const beacons = await source.collect()
+  assert.equal(beacons.length, 1, `应解析出 1 条，实际 ${beacons.length}`)
+  assert.equal(
+    beacons[0].publishedAt,
+    '2026-11-24T00:00:00.000Z',
+    `timeline 应仍命中第一个捕获组，实际 ${beacons[0].publishedAt}`
+  )
+})
+
 test('createGenericSource：fetch 被拒时 collect() 不抛，返回 []', async () => {
   const calls: Call[] = []
   const source = createGenericSource(htmlConfig(), {
