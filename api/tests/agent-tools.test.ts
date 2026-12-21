@@ -4,6 +4,7 @@ import { getToolDefinitions, executeTool } from '../src/modules/agent/tools/regi
 import { createAddSourceTool } from '../src/modules/agent/tools/add-source.js'
 import { createGetLatestTool } from '../src/modules/agent/tools/get-latest.js'
 import { createMakeReportTool } from '../src/modules/agent/tools/make-report.js'
+import { createRunSweepTool } from '../src/modules/agent/tools/run-sweep.js'
 import type { SourceConfig } from '../src/modules/beacon/source-config.js'
 import type { Beacon } from '../src/modules/beacon/types.js'
 import type { SweepSnapshot } from '../src/modules/sweep/types.js'
@@ -257,4 +258,43 @@ test('19. add_source 失败路径：三种情况都 saved:false + reasons 非空
     `③ reasons 应非空，实际：${JSON.stringify(duplicateResult.reasons)}`
   )
   assert.equal(saveForDuplicate, 0, `③ id 重复时不应写库，实际写了 ${saveForDuplicate} 次`)
+})
+
+test('20. run_sweep 三分支：runner 未就绪 / busy / 成功，返回值都带 ok 且不抛', async () => {
+  // 完整假快照：避开与文件顶部 fakeSnapshot 重名，也不靠 as never 绕过类型
+  const sweepSnapshot: SweepSnapshot = {
+    sweptAt: '2026-12-21T02:00:00.000Z',
+    beacons: [collectedBeacons[0], collectedBeacons[1], collectedBeacons[0]],
+    matches: [{ beaconId: 'stzb-1', matchedTerms: ['率土'] }],
+    audits: [],
+    model: 'test-model',
+    status: 'ok',
+  }
+
+  const notReady = createRunSweepTool(() => null)
+  const notReadyResult = (await notReady.execute({})) as { ok?: boolean; reasons?: string[] }
+  assert.equal(notReadyResult.ok, false, 'runner 未就绪应 ok:false')
+  assert.ok(Array.isArray(notReadyResult.reasons) && notReadyResult.reasons.length > 0, '未就绪应给原因')
+
+  const busy = createRunSweepTool(() => ({
+    isRunning: () => true,
+    run: async () => sweepSnapshot,
+  }))
+  const busyResult = (await busy.execute({})) as { ok?: boolean; busy?: boolean }
+  assert.equal(busyResult.ok, false, 'busy 应 ok:false')
+  assert.equal(busyResult.busy, true, 'busy 应带 busy:true')
+
+  let runs = 0
+  const okTool = createRunSweepTool(() => ({
+    isRunning: () => false,
+    run: async () => {
+      runs += 1
+      return sweepSnapshot
+    },
+  }))
+  const okResult = (await okTool.execute({})) as { ok?: boolean; beacons?: number; matches?: number }
+  assert.equal(runs, 1, `成功分支应恰好 run 一次，实际 ${runs}`)
+  assert.equal(okResult.ok, true, '成功应 ok:true')
+  assert.equal(okResult.beacons, 3, 'beacons 应透传条数')
+  assert.equal(okResult.matches, 1, 'matches 应透传条数')
 })

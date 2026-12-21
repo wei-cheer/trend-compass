@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AdminTokenError, apiFetch } from './api-token'
 import {
@@ -30,8 +30,15 @@ export default function AgentChat() {
   const [state, setState] = useState<AgentChatState>(createAgentChatState)
   const [input, setInput] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const composerRef = useRef<HTMLFormElement>(null)
   const running = isRunning(state)
   const started = state.entries.length > 0
+
+  // 每追加一条 entry 就滚到 composer 底部，让最新条目与输入框可见
+  useEffect(() => {
+    if (state.entries.length === 0) return
+    composerRef.current?.scrollIntoView({ block: 'end' })
+  }, [state.entries.length])
 
   // chips 与建议行同款行为：只填输入框并聚焦，不自动发送
   function fillInput(text: string) {
@@ -120,7 +127,7 @@ export default function AgentChat() {
   }
 
   const composer = (
-    <form className="agent-chat__composer" onSubmit={handleSubmit}>
+    <form ref={composerRef} className="agent-chat__composer" onSubmit={handleSubmit}>
       <input
         ref={inputRef}
         className="agent-chat__input"

@@ -168,3 +168,52 @@ test('6. 连续三轮工具调用：顺序正确，onStep 帧数 = 调用数 × 
     `帧顺序不对：${JSON.stringify(steps.map((step) => step.kind))}`
   )
 })
+
+test('7. 空串 finalAnswer 不算答案：首轮空串、次轮真答案，应调两次 llm 且只 emit 一条非空答案', async () => {
+  let calls = 0
+  const llm = async (): Promise<LlmTurn> => {
+    calls += 1
+    return { finalAnswer: calls === 1 ? '   ' : '这才是答案' }
+  }
+  const steps: AgentStep[] = []
+  const answer = await runAgentLoop('测试空串', { llm, tools: [], onStep: (step) => steps.push(step) })
+
+  assert.equal(calls, 2, `空串不应提前结束，llm 应调 2 次，实际 ${calls} 次`)
+  assert.equal(answer, '这才是答案', `应返回第二轮答案，实际：${JSON.stringify(answer)}`)
+  assert.deepEqual(
+    steps.map((step) => step.kind),
+    ['answer'],
+    `应只 emit 一条 answer，实际：${JSON.stringify(steps)}`
+  )
+  assert.ok(steps[0].text.trim().length > 0, `answer 帧不应是空串，实际：${JSON.stringify(steps[0].text)}`)
+})
+
+test('8. 空串 finalAnswer 带 toolCalls：不应吞掉工具，照常执行并收敛', async () => {
+  let executed = 0
+  const tool = fakeTool('get_latest', async () => {
+    executed += 1
+    return { beaconCount: 2 }
+  })
+  let calls = 0
+  const llm = async (): Promise<LlmTurn> => {
+    calls += 1
+    if (calls === 1) {
+      return { finalAnswer: '', toolCalls: [{ id: 'call-1', name: 'get_latest', arguments: {} }] }
+    }
+    return { finalAnswer: '工具后答案' }
+  }
+  const steps: AgentStep[] = []
+  const answer = await runAgentLoop('空串带工具', {
+    llm,
+    tools: [tool],
+    onStep: (step) => steps.push(step),
+  })
+
+  assert.equal(executed, 1, `工具应执行 1 次，实际 ${executed} 次`)
+  assert.equal(answer, '工具后答案', `应返回工具后的答案，实际：${JSON.stringify(answer)}`)
+  assert.deepEqual(
+    steps.map((step) => step.kind),
+    ['tool-call', 'tool-result', 'answer'],
+    `帧序应为 tool-call/tool-result/answer，实际：${JSON.stringify(steps)}`
+  )
+})

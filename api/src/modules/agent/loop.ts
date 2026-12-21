@@ -51,8 +51,8 @@ export async function runAgentLoop(goal: string, options: LoopOptions): Promise<
   for (let round = 1; round <= maxRounds; round += 1) {
     const turn = await options.llm(messages, options.tools)
 
-    // 给了最终答案就结束循环
-    if (typeof turn.finalAnswer === 'string') {
+    // 给了最终答案就结束循环；空答案（含纯空格）不算答案，落到工具/文字分支继续
+    if (typeof turn.finalAnswer === 'string' && turn.finalAnswer.trim() !== '') {
       options.onStep?.({ kind: 'answer', text: turn.finalAnswer })
       return turn.finalAnswer
     }
