@@ -1,45 +1,21 @@
-/* 响应式：≤900px 侧栏收成顶部横条、内容区单列；≤420px 再收窄内边距 */
+/* 响应式：≤900px 侧栏仍常驻左侧（只收窄），内容区两列；≤420px 再收窄内边距 */
 @media (max-width: 900px) {
   .compass {
-    grid-template-columns: 1fr;
+    grid-template-columns: 156px minmax(0, 1fr);
     gap: 16px;
     padding: 16px;
   }
 
   .compass__sidebar {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 14px;
+    position: sticky;
+    top: 16px;
     min-height: 0;
-    padding: 12px 14px;
-  }
-
-  .compass__brand {
-    padding: 0;
-  }
-
-  .compass__brand-sub {
-    display: none;
-  }
-
-  .compass__nav-group {
-    display: none;
-  }
-
-  .compass__nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 2px;
+    padding: 16px 10px;
   }
 
   .compass__nav-item {
-    padding: 6px 10px;
-  }
-
-  .compass__nav-item::before {
-    display: none;
+    padding: 7px 8px 7px 11px;
+    font-size: 12.5px;
   }
 
   .compass__token {
@@ -68,7 +44,14 @@
 
 @media (max-width: 420px) {
   .compass {
+    grid-template-columns: 118px minmax(0, 1fr);
+    gap: 10px;
     padding: 12px;
+  }
+
+  .compass__nav-item {
+    font-size: 12px;
+    padding: 6px 6px 6px 10px;
   }
 
   .flare-alert {

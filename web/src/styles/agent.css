@@ -244,3 +244,83 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* 有消息态：对话区占满给定高度，消息区滚动，composer 固定底部 */
+.agent-chat--session {
+  height: 100%;
+  min-height: 0;
+}
+
+.agent-chat__hero--compact {
+  padding: 0 0 10px;
+  text-align: left;
+}
+
+.agent-chat__hero--compact .agent-chat__eyebrow {
+  font-size: 10px;
+}
+
+.agent-chat__hero--compact .agent-chat__headline {
+  margin: 2px 0 0;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+
+.agent-chat__hero--compact .agent-chat__subtitle {
+  display: none;
+}
+
+.agent-chat--session .agent-chat__entries {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  gap: 14px;
+  padding-right: 4px;
+}
+
+/* 去白卡：消息直接铺在白底，靠对齐/底色区分 */
+.agent-chat--session .agent-chat__entry {
+  padding: 2px 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+.agent-chat--session .agent-chat__entry--user {
+  max-width: 78%;
+  align-self: flex-end;
+  padding: 8px 14px;
+  background: var(--cinnabar-bg);
+  border: 1px solid var(--cinnabar-line);
+  border-radius: var(--radius-md);
+}
+
+.agent-chat--session .agent-chat__composer {
+  flex: none;
+  margin-top: 12px;
+}
+
+/* 会话框：一张竖幅卡片，顶部标题栏 + 正文 + 输入区 */
+.agent-chat {
+  background: var(--ink-surface);
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.agent-chat__session-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--ink-line-soft);
+}
+
+.agent-chat__session-title {
+  color: var(--paper);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}

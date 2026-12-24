@@ -26,18 +26,27 @@ function stepLabel(entry: AgentChatEntry): string {
   return STEP_LABELS[entry.kind]
 }
 
-export default function AgentChat() {
-  const [state, setState] = useState<AgentChatState>(createAgentChatState)
+interface AgentChatProps {
+  initialEntries?: AgentChatEntry[]
+}
+
+export default function AgentChat({ initialEntries }: AgentChatProps = {}) {
+  const [state, setState] = useState<AgentChatState>(() =>
+    initialEntries && initialEntries.length > 0
+      ? { ...createAgentChatState(), entries: initialEntries }
+      : createAgentChatState()
+  )
   const [input, setInput] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const composerRef = useRef<HTMLFormElement>(null)
+  const entriesRef = useRef<HTMLDivElement>(null)
   const running = isRunning(state)
   const started = state.entries.length > 0
 
-  // 每追加一条 entry 就滚到 composer 底部，让最新条目与输入框可见
+  // 每追加一条 entry 就把消息区滚到底，让最新条目与输入框同屏
   useEffect(() => {
     if (state.entries.length === 0) return
-    composerRef.current?.scrollIntoView({ block: 'end' })
+    const el = entriesRef.current
+    if (el) el.scrollTop = el.scrollHeight
   }, [state.entries.length])
 
   // chips 与建议行同款行为：只填输入框并聚焦，不自动发送
@@ -127,7 +136,7 @@ export default function AgentChat() {
   }
 
   const composer = (
-    <form ref={composerRef} className="agent-chat__composer" onSubmit={handleSubmit}>
+    <form className="agent-chat__composer" onSubmit={handleSubmit}>
       <input
         ref={inputRef}
         className="agent-chat__input"
@@ -154,15 +163,18 @@ export default function AgentChat() {
   )
 
   return (
-    <section className="agent-chat">
-      <header className="agent-chat__hero">
+    <section className={`agent-chat${started ? ' agent-chat--session' : ''}`} data-chat-state={started ? 'active' : 'idle'}>
+      <header className="agent-chat__session-bar">
+        <span className="agent-chat__session-title">热点聚合</span>
+      </header>
+      <header className={`agent-chat__hero${started ? ' agent-chat__hero--compact' : ''}`}>
         <div className="agent-chat__eyebrow">TREND COMPASS · AGENT</div>
         <h1 className="agent-chat__headline">热点罗盘，我帮你盯</h1>
         <p className="agent-chat__subtitle">说一句话，它自己去抓、去筛、去研判</p>
       </header>
       {started ? (
         <>
-          <div className="agent-chat__entries">
+          <div className="agent-chat__entries" ref={entriesRef}>
             {state.entries.map((entry, index) => (
               <article
                 key={`${entry.role}-${index}`}

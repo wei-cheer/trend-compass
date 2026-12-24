@@ -164,6 +164,8 @@ body::before {
   flex-direction: column;
   gap: 22px;
   min-width: 0;
+  /* 内容区占满一屏（扣掉 .compass 上下 padding 24+56），作为 chat 视图 flex 链条的起点 */
+  height: calc(100vh - 80px);
 }
 
 /* 视图容器：同一时刻只显示当前视图；hidden 由 HTML 属性控制 */
@@ -176,6 +178,12 @@ body::before {
 
 .compass__view[hidden] {
   display: none;
+}
+
+/* 对话视图：吃满内容区剩余高度，不依赖视口减数；其它视图自然高度不受影响 */
+.compass__view[data-view="chat"] {
+  flex: 1;
+  min-height: 0;
 }
 
 /* 页头：小字 eyebrow + 大字标题 + 副标，去掉旧的朱砂粗竖线 */
