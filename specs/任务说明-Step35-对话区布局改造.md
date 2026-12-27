@@ -278,4 +278,55 @@ test('2. 有消息态：消息容器在前、composer 在后、无 chips/建议'
 
 ## 7. 验收记录（Step 35）
 
-（待验收后填写）
+**验收时间**：2026-12-28　**验收方**：方案 AI（栈师）　**结论**：✅ 通过（Step 35 本体 + 补丁 A 全部目标条款核实；附 3 条已知限制，不阻塞放行）
+
+**核对基线**：当前工作区为 Step 35 + 补丁 A + Step 36 叠加后的已提交代码（`2760551`），实机数据来自该形态。Step 36 新增的会话标题栏/侧栏常驻属于后续步，不归本步白名单核对；本步只核 §2 契约与补丁 A 覆盖是否成立。
+
+### 7.1 六道闸门（验收方独立复跑，api 3001 已起）
+
+| # | 命令 | 结果 | EXIT |
+| --- | --- | --- | --- |
+| 1 | `cd api && npm test` | `# tests 202 / # pass 202 / # fail 0`（6425ms） | 0 |
+| 2 | `cd api && npx tsc --noEmit` | 无输出 | 0 |
+| 3 | `cd web && npm test` | `# tests 152 / # pass 152 / # fail 0`（4611ms，含 Step 36 新增 2 条） | 0 |
+| 4 | `cd web && npm run build` | `✓ built in 2.19s` | 0 |
+| 5 | `cd web && node src/styles/check-css-vars.mjs` | 14 文件，引用未定义 0 / 定义未引用 0 | 0 |
+| 6 | `cd web && npx tsc --noEmit --noUnusedLocals` | 无输出 | 0 |
+
+另复跑 `node scripts/check.mjs`：api 202/202、skill 40/40、web 152/152，五道全 `[OK]`，汇总 `[check] 全部闸门通过`。
+
+### 7.2 §2 条款与补丁覆盖核对
+
+| 条款 | 核对结论 |
+| --- | --- |
+| §2.1a `initialEntries` | `AgentChat.tsx:29-38` 测试专用注入口落地，`App.tsx` 不传，生产零变化 |
+| §2.1b `entriesRef` 自动滚动 | `AgentChat.tsx:41,46-50` 滚 `entriesRef.current.scrollTop = scrollHeight`，依赖仅 `state.entries.length`；`composerRef` 已删（实机证据见 7.3） |
+| §2.1c 状态钩子 + hero 收起 | `data-chat-state="active"`、`agent-chat--session`、`agent-chat__hero--compact` 均在，hero 三段文案/顺序未改 |
+| §2.2 有消息态样式 | `agent.css` 中 entries `overflow-y:auto`、composer `flex:none`、agent 条目去白卡、用户淡粉气泡均落地；初始态样式以 `--session` 前缀隔离 |
+| §2.3 / §2.4 高度规则 | **已被补丁 A 替换/删除**：不再用 `calc(100vh - 120px)` / `calc(100vh - 150px)` 魔法数，改为 `base.css:162-169` `.compass__content { height: calc(100vh - 80px) }` + `base.css:184-187` `.compass__view[data-view="chat"] { flex:1; min-height:0 }`；`responsive.css` ≤900px 高度覆盖整条删除。属补丁覆盖，非原说明写错 |
+| §2.5 新增测试 | `web/tests/chat-session.test.tsx` 2 条全绿；既有 `chat-hero.test.tsx` 7 条零改动全绿 |
+| §3 数字口径 | 原文「绿阶段 web 150/150」为 Step 35 当时基线；叠加 Step 36 2 条后现为 152/152，api 202/202 不变 |
+| §6 先决条件口径 | 原文「`cd api && npm test`（先起 api 3001）」挂错位置：api 测试全离线，需 3001 的是 web 的 2 条 `probe-contract`；照 ADR 0004 历史原文不改写，在此记录勘误 |
+
+### 7.3 实机 CDP 核对（Edge CDP，api 3001 + web 5173）
+
+用原生 CDP 探针（`Runtime.evaluate` 读真实 DOM + 截图，脚本与图存本地 `.workbuddy/` 不入库）依次核对空态 → 发消息 → 切视图往返 → 390 视口：
+
+1. **空态（1280×800）**：`data-chat-state="idle"`、hero 高 103px、subtitle `block`、footnote bottom=614、无横向溢出（`docScrollW=1265 < 1280`）；初始态 DOM 未被本步改动。
+2. **有消息态（1280×800，发「汇总今日热点」后 5 条 entry）**：
+   - `data-chat-state="active"`、`agent-chat__hero--compact` 生效，hero 103px → **47px**，subtitle `display:none` ✅
+   - agent 条目计算样式 `background: rgba(0,0,0,0)`、`border-top-width: 0px`（去白卡）；用户条目 `rgb(251,241,238)` 淡粉气泡 ✅
+   - `.agent-chat__entries` `overflow-y: auto`；composer 固定底 `bottom=697`，footnote `bottom=739 < 800`；有消息态 `.agent-chat` 高 720px == `.compass__view[data-view="chat"]` 高 720px（补丁 A flex 链条成立）✅
+   - 本次 5 条内容不足一屏（`maxScroll=0`），自动滚到底由 7.3 第 4 项在窄屏下实证
+3. **切视图往返（`#/chat` → `#/flare` → `#/chat`）**：5 条 entry、active/compact 状态、全部几何尺寸逐项一致，对话状态保留 ✅
+4. **窄屏（390×600）**：`docScrollH=600 == innerHeight=600`、`docScrollW=390 == innerWidth=390`，无纵横溢出；footnote bottom=527 < 600，补丁 A §2 验收口径通过 ✅。侧栏 `left=12 <` 内容区 `left=140`（Step 36 S1 常驻左，非本步验收项）。**窄屏下再发一条**（entry 5→6，此时 `maxScroll=3908 > 0`）：`scrollTop=3908 == maxScroll=3908`、`atBottom=true`，自动滚到底实测成立 ✅
+
+### 7.4 已知限制（不阻塞，留后续）
+
+1. **桌面端 32px 纵向溢出**：1280×800 下 `docScrollH=832 > innerHeight=800`。根因不在 chat 内容（footnote bottom=739 在视口内），而在 `base.css:55` `.compass__sidebar { min-height: calc(100vh - 48px) }`（752px）与 `.compass` 上下 padding 24+56 叠加 → 24+752+56=832。属 Step 28 侧栏老规则与补丁 A 内容区高度 `calc(100vh - 80px)` 口径未统一；窄屏下侧栏 `min-height:0` 故无溢出。建议后续把侧栏 `min-height` 改为 `calc(100vh - 80px)`，本次不动业务代码。
+2. **resize 不补滚**：视口从 1280 切到 390 时 entries 重排变高（scrollHeight 439→1102），`scrollTop` 仍为 0 未补到底；新消息追加后恢复滚到底。Step 35 仅约束「新消息追加后自动滚到底」，resize 场景不在本步范围。
+3. **顶部两行标题并存**：Step 36 的「热点聚合」会话标题栏与 Step 35 保留的 compact hero（eyebrow + 小标题）同时显示；是 Step 35 §2.1c 保 hero DOM 与 Step 36 §4.1 保 hero DOM 的既定取舍（7 条 `chat-hero` 测试锁死），非实现偏离。
+
+### 7.5 交付状态
+
+Step 35 代码 + 补丁 A 已随 `2760551` 提交推送；本次仅补本验收记录、路线进度行与 `specs/README.md` 状态，未改任何业务代码、未改任务说明原文。验收用 api 3001 / web 5173 / Edge CDP 9222 在记录完成后停止。
